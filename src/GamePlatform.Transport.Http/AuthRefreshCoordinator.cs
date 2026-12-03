@@ -34,6 +34,7 @@ namespace GamePlatform.Transport.Http
             {
                 ThrowIfDisposed();
                 var current = await auth.GetAsync(cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
                 return current.Generation == rejectedGeneration
                     ? await auth.RefreshAsync(rejectedGeneration, cancellationToken).ConfigureAwait(false)
                     : current;

@@ -33,6 +33,7 @@ namespace GamePlatform.Transport.Http
             Leaderboards = new LeaderboardsHttpProvider(appId, accountId, configuration, executor, auth, refresh);
             PublicProfiles = new PublicProfileHttpProvider(appId, accountId, configuration, executor, auth, refresh);
             Daily = new DailyHttpProvider(appId, accountId, configuration, executor, auth, refresh);
+            Quest = new QuestHttpProvider(appId, accountId, configuration, executor, auth, refresh);
             Storefront = new StorefrontHttpProvider(appId, accountId, configuration, executor, auth, refresh);
             NativePurchases = new NativePurchaseHttpProvider(appId, accountId, configuration, executor, auth, refresh);
             CommandPush = new CommandPushHttpProvider(appId, accountId, configuration, executor, codec, auth, refresh, storeQuest);
@@ -49,6 +50,7 @@ namespace GamePlatform.Transport.Http
         public LeaderboardsHttpProvider Leaderboards { get; }
         public PublicProfileHttpProvider PublicProfiles { get; }
         public DailyHttpProvider Daily { get; }
+        public QuestHttpProvider Quest { get; }
         public StorefrontHttpProvider Storefront { get; }
         public NativePurchaseHttpProvider NativePurchases { get; }
         public ICommandRemote CommandPush { get; }
