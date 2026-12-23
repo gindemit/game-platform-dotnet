@@ -1,0 +1,16 @@
+diff --git a/src/GamePlatform.Transport.Http/QuestHttpProvider.cs b/src/GamePlatform.Transport.Http/QuestHttpProvider.cs
+--- a/src/GamePlatform.Transport.Http/QuestHttpProvider.cs
++++ b/src/GamePlatform.Transport.Http/QuestHttpProvider.cs
+@@ -48,8 +48,11 @@ public QuestHttpProvider(
+             IAuthSession auth,
+             AuthRefreshCoordinator refresh)
+         {
+             if (!appId.IsValid) throw new ArgumentException("A valid app ID is required.", nameof(appId));
++            if (!accountId.IsValid) throw new ArgumentException("A valid account ID is required.", nameof(accountId));
++            this.configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
++            this.executor = executor ?? throw new ArgumentNullException(nameof(executor));
+             this.appId = appId;
+             this.accountId = accountId;
+-            this.configuration = configuration;
+-            this.executor = executor;
+             this.auth = auth ?? throw new ArgumentNullException(nameof(auth));

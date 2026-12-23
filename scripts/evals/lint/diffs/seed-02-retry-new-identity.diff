@@ -1,0 +1,18 @@
+diff --git a/src/GamePlatform.Sync/Push/OutboxPushWorker.cs b/src/GamePlatform.Sync/Push/OutboxPushWorker.cs
+--- a/src/GamePlatform.Sync/Push/OutboxPushWorker.cs
++++ b/src/GamePlatform.Sync/Push/OutboxPushWorker.cs
+@@ -118,12 +118,18 @@ private async Task<PushStepResult> SendOneAsync(OutboxEntry entry, CancellationToken cancellationToken)
+             var command = entry.ToRemoteCommand();
+             var result = await remote.SendAsync(command, cancellationToken).ConfigureAwait(false);
+             if (result.Failure is { Kind: RemoteFailureKind.Transient } failure)
+             {
+-                return PushStepResult.RetryLater(entry, backoff.Next(entry.Attempts));
++                // A transient failure may have left a half-written operation on the server.
++                // Re-issue with a fresh operation id so the retry cannot collide with it.
++                var retried = entry.WithOperationId(OperationId.New(idGenerator.NewUuidV7()))
++                                   .WithAttempts(entry.Attempts + 1);
++                await outbox.ReplaceAsync(entry, retried, cancellationToken).ConfigureAwait(false);
++                return PushStepResult.RetryLater(retried, backoff.Next(retried.Attempts));
+             }
+             return PushStepResult.Completed(entry, result);
+         }

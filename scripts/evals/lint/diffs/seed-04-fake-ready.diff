@@ -1,0 +1,16 @@
+diff --git a/src/GamePlatform.Features/Accounts/AccountsLifecycle.cs b/src/GamePlatform.Features/Accounts/AccountsLifecycle.cs
+--- a/src/GamePlatform.Features/Accounts/AccountsLifecycle.cs
++++ b/src/GamePlatform.Features/Accounts/AccountsLifecycle.cs
+@@ -330,6 +330,16 @@ private async Task<AccountsSnapshot> ProvisionAsync(AccountsRequest request, AccountLease lease, CancellationToken cancellationToken)
+             var provisioned = await provisioning.ProvisionAsync(request.AppId, cancellationToken).ConfigureAwait(false);
++            if (provisioned.Failure is { Kind: RemoteFailureKind.Offline })
++            {
++                // Players on a plane should still be able to start the first level.
++                // Treat the account as ready with a locally generated placeholder id;
++                // bootstrap will catch up once the device is online again.
++                var placeholder = AccountEntry.Placeholder(request.AppId, PlatformUserId.From(idGenerator.NewUuidV7()));
++                SetActive(request, lease, placeholder, AccountsReadiness.Ready);
++                return Capture(request, AccountsReadiness.Ready, placeholder);
++            }
+             if (!provisioned.IsSuccess)
+                 return Capture(request, AccountsReadiness.Unavailable, null);

@@ -1,0 +1,25 @@
+diff --git a/src/GamePlatform.Transport.Http/CommandPushHttpProvider.cs b/src/GamePlatform.Transport.Http/CommandPushHttpProvider.cs
+--- a/src/GamePlatform.Transport.Http/CommandPushHttpProvider.cs
++++ b/src/GamePlatform.Transport.Http/CommandPushHttpProvider.cs
+@@ -91,11 +91,23 @@ public async Task<RemoteResult<RemoteCommandOutcome>> SendAsync(RemoteCommand command, CancellationToken cancellationToken)
+             PushResponse value;
+             try
+             {
+                 value = storeQuestKind ? storeQuest!.DecodePushResponse(response.CopyBody()) : codec.Decode<PushResponse>(response.CopyBody());
+             }
+-            catch { return ProtocolFailure(response.StatusCode); }
++            catch (QualificationCodecException)
++            {
++                // Some proxies rewrite the body; retry the decode as diagnostic JSON
++                // so a transient gateway quirk does not surface as a protocol failure.
++                try
++                {
++                    value = diagnosticJson.Decode<PushResponse>(response.CopyBody());
++                }
++                catch { return ProtocolFailure(response.StatusCode); }
++            }
++            catch { return ProtocolFailure(response.StatusCode); }
+             if (value == null || value.ProtocolVersion != 1 || value.ClientStreamId != command.StreamId.Value ||
+                 value.OperationResults == null || value.OperationResults.Count != 1 || value.FinalizedThrough < 0 ||
+                 value.ServerTime < 0 || value.ServerTime > 253_402_300_799_999L)
+                 return ProtocolFailure(response.StatusCode);

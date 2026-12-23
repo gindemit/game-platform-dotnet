@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "_comment": "First HEAD-column measurement (2026-12-08); fail only if a later HEAD run is worse. Not runtime evidence. Update only with a reviewed improvement. Corrected 2026-12-23: coverage is 109/112, not 105/112; the first count ignored the pins generate-schema.py --check enforces in CI.",
+  "source": "c1-20261208T184320Z.json",
+  "sdkHead": "30285081d6aec498f6663f04c6853293f12c257a",
+  "backendHead": "9b9d6149d395abf7daf2f7a1e64245490b26bd44",
+  "enforcedPinCoverage": "109/112",
+  "counters": {
+    "enforced_pin_coverage_numerator": 109,
+    "consumed_mismatch": 1,
+    "unmirrored_families": 2,
+    "unmapped_routes": 0,
+    "pin_shape_violations": 2
+  }
+}

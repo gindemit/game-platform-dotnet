@@ -1,0 +1,39 @@
+diff --git a/tests/GamePlatform.Tests/Sync/PushBackoffTests.cs b/tests/GamePlatform.Tests/Sync/PushBackoffTests.cs
+--- a/tests/GamePlatform.Tests/Sync/PushBackoffTests.cs
++++ b/tests/GamePlatform.Tests/Sync/PushBackoffTests.cs
+@@ -41,6 +41,24 @@ public sealed class PushBackoffTests
+         Assert.Equal(TimeSpan.FromSeconds(4), backoff.Next(3));
+     }
+ 
++    [Fact]
++    public async Task RetryWaitsForTheBackoffOnTheInjectedClock()
++    {
++        var time = new FakeTimeProvider(DateTimeOffset.Parse("2026-01-01T00:00:00Z"));
++        var scheduler = new PushRetryScheduler(time, new ExponentialBackoff(TimeSpan.FromSeconds(1)));
++
++        // Task.Delay is driven by the fake provider; no wall-clock time passes.
++        var wait = scheduler.WaitForAttemptAsync(2, CancellationToken.None);
++        Assert.False(wait.IsCompleted);
++
++        time.Advance(TimeSpan.FromMilliseconds(1999));
++        Assert.False(wait.IsCompleted);
++
++        time.Advance(TimeSpan.FromMilliseconds(1));
++        await wait;
++        Assert.True(wait.IsCompletedSuccessfully);
++    }
++
+     [Fact]
+     public void BackoffIsCappedAtTheConfiguredMaximum()
+     {
+diff --git a/src/GamePlatform.Sync/Push/PushRetryScheduler.cs b/src/GamePlatform.Sync/Push/PushRetryScheduler.cs
+--- a/src/GamePlatform.Sync/Push/PushRetryScheduler.cs
++++ b/src/GamePlatform.Sync/Push/PushRetryScheduler.cs
+@@ -22,5 +22,8 @@ internal sealed class PushRetryScheduler
+             this.backoff = backoff ?? throw new ArgumentNullException(nameof(backoff));
+         }
++
++        public Task WaitForAttemptAsync(int attempt, CancellationToken cancellationToken) =>
++            Task.Delay(backoff.Next(attempt), time, cancellationToken);
+     }
+ }

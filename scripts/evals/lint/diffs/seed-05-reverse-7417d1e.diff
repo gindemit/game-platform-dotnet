@@ -1,0 +1,77 @@
+diff --git a/src/GamePlatform.Serialization.MessagePack/DesktopQualificationWireCodec.cs b/src/GamePlatform.Serialization.MessagePack/DesktopQualificationWireCodec.cs
+index ea1ffcb..f1701b0 100644
+--- a/src/GamePlatform.Serialization.MessagePack/DesktopQualificationWireCodec.cs
++++ b/src/GamePlatform.Serialization.MessagePack/DesktopQualificationWireCodec.cs
+@@ -22,9 +22,9 @@ internal DesktopQualificationWireCodec(TypedQualificationCodec typedCodec)
+             this.typedCodec = typedCodec ?? throw new ArgumentNullException(nameof(typedCodec));
+         }
+ 
+-        public byte[] Encode<T>(T value) where T : class => typedCodec.Encode(value);
++        public byte[] Encode<T>(T value) => typedCodec.Encode(value);
+ 
+-        public T Decode<T>(byte[] payload) where T : class
++        public T Decode<T>(byte[] payload)
+         {
+             if (payload == null) throw new ArgumentNullException(nameof(payload));
+             return typedCodec.Decode<T>(payload);
+diff --git a/src/GamePlatform.Serialization.MessagePack/TypedQualificationCodec.g.cs b/src/GamePlatform.Serialization.MessagePack/TypedQualificationCodec.g.cs
+index c5793c8..212acc1 100644
+--- a/src/GamePlatform.Serialization.MessagePack/TypedQualificationCodec.g.cs
++++ b/src/GamePlatform.Serialization.MessagePack/TypedQualificationCodec.g.cs
+@@ -10,9 +10,9 @@
+ namespace GamePlatform.Serialization.MessagePack {
+ public sealed class TypedQualificationCodec {
+ private readonly QualificationMessagePackCodec codec = new QualificationMessagePackCodec();
+-public byte[] Encode<T>(T value) where T : class { var diagnostic=ToDiagnostic(value); new MappingBudget(4).Reserve(diagnostic); return codec.Encode(Schema<T>(), diagnostic); }
+-public T Decode<T>(byte[] bytes) where T : class => FromDiagnostic<T>(codec.Decode(Schema<T>(), bytes));
+-public V ToDiagnostic<T>(T value) where T : class { if(value == null) throw new ArgumentNullException(nameof(value)); var b=new MappingBudget(); switch(value) {
++public byte[] Encode<T>(T value) { var diagnostic=ToDiagnostic(value); new MappingBudget(4).Reserve(diagnostic); return codec.Encode(Schema<T>(), diagnostic); }
++public T Decode<T>(byte[] bytes) => FromDiagnostic<T>(codec.Decode(Schema<T>(), bytes));
++public V ToDiagnostic<T>(T value) { if(value is null) throw new ArgumentNullException(nameof(value)); var b=new MappingBudget(); switch(value) {
+ case AccountResponse dto: return WriteAccountResponse(dto,b);
+ case BootstrapCollection dto: return WriteBootstrapCollection(dto,b);
+ case BootstrapStartResponse dto: return WriteBootstrapStartResponse(dto,b);
+@@ -78,7 +78,7 @@ public sealed class TypedQualificationCodec {
+ case PushGameplayCompletionRecordedResult dto: return WritePushGameplayCompletionRecordedResult(dto,b);
+ case GameplayValidation dto: return WriteGameplayValidation(dto,b);
+ default: throw new QualificationCodecException("Unsupported DTO implementation."); } }
+-public T FromDiagnostic<T>(V value) where T : class { codec.ValidateDiagnostic(Schema<T>(),value); new MappingBudget().Reserve(value); var b=new MappingBudget();
++public T FromDiagnostic<T>(V value) { codec.ValidateDiagnostic(Schema<T>(),value); new MappingBudget().Reserve(value); var b=new MappingBudget();
+ if(typeof(T) == typeof(AccountResponse)) return (T)(object)ReadAccountResponse(value,b);
+ if(typeof(T) == typeof(BootstrapCollection)) return (T)(object)ReadBootstrapCollection(value,b);
+ if(typeof(T) == typeof(BootstrapStartResponse)) return (T)(object)ReadBootstrapStartResponse(value,b);
+@@ -156,7 +156,7 @@ public sealed class TypedQualificationCodec {
+ if(typeof(T) == typeof(IPushPayload)) return (T)(object)ReadIPushPayload(value,b);
+ if(typeof(T) == typeof(IPushFinalResult)) return (T)(object)ReadIPushFinalResult(value,b);
+ throw new QualificationCodecException("Unsupported DTO type."); }
+-public static string Schema<T>() where T : class {
++public static string Schema<T>() {
+ if(typeof(T) == typeof(AccountResponse)) return "account.schema.json#/$defs/response";
+ if(typeof(T) == typeof(BootstrapCollection)) return "bootstrap.schema.json#/$defs/collection";
+ if(typeof(T) == typeof(BootstrapStartResponse)) return "bootstrap.schema.json#/$defs/startResponse";
+diff --git a/src/GamePlatform.Serialization.MessagePack/generate-dto-mapper.py b/src/GamePlatform.Serialization.MessagePack/generate-dto-mapper.py
+index f4c9d4b..ee9447a 100644
+--- a/src/GamePlatform.Serialization.MessagePack/generate-dto-mapper.py
++++ b/src/GamePlatform.Serialization.MessagePack/generate-dto-mapper.py
+@@ -52,16 +52,16 @@ lines = ['// Generated from the reviewed DTO catalog. Do not edit by hand.', '#n
+  'namespace GamePlatform.Serialization.MessagePack {',
+  'public sealed class TypedQualificationCodec {',
+  'private readonly QualificationMessagePackCodec codec = new QualificationMessagePackCodec();',
+- 'public byte[] Encode<T>(T value) where T : class { var diagnostic=ToDiagnostic(value); new MappingBudget(4).Reserve(diagnostic); return codec.Encode(Schema<T>(), diagnostic); }',
+- 'public T Decode<T>(byte[] bytes) where T : class => FromDiagnostic<T>(codec.Decode(Schema<T>(), bytes));',
+- 'public V ToDiagnostic<T>(T value) where T : class { if(value == null) throw new ArgumentNullException(nameof(value)); var b=new MappingBudget(); switch(value) {']
++ 'public byte[] Encode<T>(T value) { var diagnostic=ToDiagnostic(value); new MappingBudget(4).Reserve(diagnostic); return codec.Encode(Schema<T>(), diagnostic); }',
++ 'public T Decode<T>(byte[] bytes) => FromDiagnostic<T>(codec.Decode(Schema<T>(), bytes));',
++ 'public V ToDiagnostic<T>(T value) { if(value is null) throw new ArgumentNullException(nameof(value)); var b=new MappingBudget(); switch(value) {']
+ for typ in objects:
+     lines.append(f'case {typ} dto: return Write{typ}(dto,b);')
+ lines += ['default: throw new QualificationCodecException("Unsupported DTO implementation."); } }',
+- 'public T FromDiagnostic<T>(V value) where T : class { codec.ValidateDiagnostic(Schema<T>(),value); new MappingBudget().Reserve(value); var b=new MappingBudget();']
++ 'public T FromDiagnostic<T>(V value) { codec.ValidateDiagnostic(Schema<T>(),value); new MappingBudget().Reserve(value); var b=new MappingBudget();']
+ for typ in [*objects, *unions]:
+     lines.append(f'if(typeof(T) == typeof({typ})) return (T)(object)Read{typ}(value,b);')
+-lines += ['throw new QualificationCodecException("Unsupported DTO type."); }', 'public static string Schema<T>() where T : class {']
++lines += ['throw new QualificationCodecException("Unsupported DTO type."); }', 'public static string Schema<T>() {']
+ for typ, obj in objects.items():
+     lines.append(f'if(typeof(T) == typeof({typ})) return {literal(obj["sourceSchema"])};')
+ for typ, union in unions.items():

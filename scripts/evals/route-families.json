@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "extractionRule": {
+    "id": "whole-literal-slash-v1",
+    "description": "Every whole regular C# string literal (not verbatim @\"\", not interpolated $\"\", not raw \"\"\"), whose decoded content starts with '/', in the top-level files src/GamePlatform.Transport.Http/*.cs read at HEAD. Comments and char literals are skipped. Subdirectories (for example Supabase/) are excluded because they hold auth-provider endpoints, not backend contract routes.",
+    "glob": "src/GamePlatform.Transport.Http/*.cs"
+  },
+  "ignoredFragments": {
+    "/": "Separator appended to a configured base URI (BackendHttpConfiguration); not a route."
+  },
+  "families": {
+    "core-sync": {
+      "routes": ["/sync/push", "/sync/pull", "/sync/receipts/lookup", "/sync/streams/", "/bootstrap?clientStreamId=", "/bootstrap/pages", "/provision"],
+      "sdkContractPaths": ["v1/schemas/push.schema.json", "v1/schemas/pull.schema.json", "v1/schemas/bootstrap.schema.json", "v1/schemas/provision.schema.json", "v1/schemas/recovery.schema.json"],
+      "reason": "v1 core sync, bootstrap, provisioning, receipt lookup and stream recovery."
+    },
+    "daily": {
+      "routes": ["/daily/status"],
+      "sdkContractPaths": ["v1/schemas/daily.schema.json"],
+      "reason": "Daily status."
+    },
+    "friends": {
+      "routes": ["/friends/"],
+      "sdkContractPaths": ["v1/schemas/friends.schema.json", "friends/fixtures.json"],
+      "reason": "Friends routes; suffix is appended at runtime."
+    },
+    "g3-reward-receipts": {
+      "routes": ["/gameplay/reward-receipts/"],
+      "sdkContractPaths": ["g3/reward-receipt.schema.json"],
+      "reason": "G3 reward receipt lookup."
+    },
+    "leaderboards": {
+      "routes": ["/leaderboards/"],
+      "sdkContractPaths": ["v1/schemas/leaderboards.schema.json", "leaderboards/fixtures.json"],
+      "reason": "Leaderboards routes; suffix is appended at runtime."
+    },
+    "native-purchases": {
+      "routes": ["/store/native/"],
+      "sdkContractPaths": ["native-purchases/schema.json", "native-purchases/fixtures.json"],
+      "reason": "Native purchase verification routes."
+    },
+    "profiles": {
+      "routes": ["/profiles/public/query"],
+      "sdkContractPaths": ["v1/schemas/profiles.schema.json"],
+      "reason": "Public profile query."
+    },
+    "quests": {
+      "routes": ["/quests/list"],
+      "sdkContractPaths": ["v1/schemas/quests.schema.json"],
+      "reason": "Quest list (added in 3028508); backend contract is v1/schemas/quests.schema.json plus quest-list fixtures."
+    },
+    "storefront": {
+      "routes": ["/store/offers"],
+      "sdkContractPaths": ["storefront/schema.json", "storefront/fixtures.json"],
+      "reason": "Storefront offers; backend contract family is storefront/."
+    },
+    "teams": {
+      "routes": ["/teams/"],
+      "sdkContractPaths": ["v1/schemas/teams.schema.json", "teams/fixtures.json"],
+      "reason": "Teams routes; suffix is appended at runtime."
+    }
+  },
+  "expectedDifferences": {
+    "README.md": "Each repository documents its own mirror; prose is not a wire contract.",
+    "snapshot.json": "Root pin manifests differ by design: the backend pins v1/schemas/daily.schema.json in the root snapshot while the SDK pins it in daily/snapshot.json."
+  },
+  "pinnableExclusions": {
+    "README.md": "Prose.",
+    "snapshotFileName": "snapshot.json files are pin manifests, not pinned contracts."
+  },
+  "requiredSnapshotKeys": ["schemaVersion", "algorithm", "contractVersion", "files"]
+}

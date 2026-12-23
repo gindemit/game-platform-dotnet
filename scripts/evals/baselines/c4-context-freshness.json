@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "_comment": "First HEAD-column measurement (2026-12-08); fail only if a later HEAD run is worse. Not runtime evidence. Update only with a reviewed improvement.",
+  "source": "c4-20261208T184320Z.json",
+  "sdkHead": "30285081d6aec498f6663f04c6853293f12c257a",
+  "workspaceHead": "8822d152fbfc62e9d18f3f47c700b57a6f849a26",
+  "reportOnly": {
+    "status_lag": 1,
+    "upm_lag": 3
+  },
+  "counters": {
+    "summary_mismatch": 1,
+    "stale_env": 4,
+    "incomplete_packets": 4
+  }
+}

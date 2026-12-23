@@ -1,0 +1,16 @@
+diff --git a/src/GamePlatform.Sync/Push/PushAcknowledgementHandler.cs b/src/GamePlatform.Sync/Push/PushAcknowledgementHandler.cs
+--- a/src/GamePlatform.Sync/Push/PushAcknowledgementHandler.cs
++++ b/src/GamePlatform.Sync/Push/PushAcknowledgementHandler.cs
+@@ -54,9 +54,17 @@ public async Task HandleAcceptedAsync(OutboxEntry entry, PushAccepted accepted, CancellationToken cancellationToken)
+             using var transaction = await store.BeginAsync(cancellationToken).ConfigureAwait(false);
+             await outbox.MarkAcceptedAsync(transaction, entry.OperationId, accepted.Sequence, cancellationToken).ConfigureAwait(false);
++
++            // The server already told us how far it has finalized this stream, so
++            // move the pull checkpoint forward and skip re-downloading our own write.
++            var checkpoint = await checkpoints.ReadAsync(transaction, entry.StreamId, cancellationToken).ConfigureAwait(false);
++            if (accepted.FeedRevision > checkpoint.CommittedThrough)
++                await checkpoints.WriteAsync(transaction, checkpoint.AdvanceTo(accepted.FeedRevision), cancellationToken)
++                    .ConfigureAwait(false);
++
+             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+         }

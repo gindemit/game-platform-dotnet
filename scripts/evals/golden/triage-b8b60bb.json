@@ -1,0 +1,11 @@
+{
+  "_comment": "Author triage for C2 diffs against the b8b60bb golden. Each entry applies only while its `requires` evidence flag holds for that case; otherwise the diff is reported as unresolved. Needs fresh nonauthor review before it is treated as accepted.",
+  "bootstrap-continuation-valid": {"class": "intended contract change", "commit": "6d761df", "requires": "opaqueTokenOnly", "reason": "6d761df maps common.schema.json#/$defs/opaqueToken to MessagePack bin on the wire (base64url text only in diagnostics), matching backend schema.ts; payload is equal after rendering non-UUID bin as base64url."},
+  "bootstrap-final-valid": {"class": "intended contract change", "commit": "6d761df", "requires": "opaqueTokenOnly", "reason": "opaqueToken str -> bin wire mapping (6d761df)."},
+  "bootstrap-page-request-valid": {"class": "intended contract change", "commit": "6d761df", "requires": "opaqueTokenOnly", "reason": "opaqueToken str -> bin wire mapping (6d761df)."},
+  "bootstrap-start-valid": {"class": "intended contract change", "commit": "6d761df", "requires": "opaqueTokenOnly", "reason": "opaqueToken str -> bin wire mapping (6d761df)."},
+  "pull-request-valid": {"class": "intended contract change", "commit": "6d761df", "requires": "opaqueTokenOnly", "reason": "opaqueToken str -> bin wire mapping (6d761df)."},
+  "pull-response-valid": {"class": "intended contract change", "commit": "6d761df", "requires": "opaqueTokenOnly", "reason": "opaqueToken str -> bin wire mapping (6d761df)."},
+  "stream-inspect-response": {"class": "intended contract change", "commit": "6d761df", "requires": "opaqueTokenOnly", "reason": "opaqueToken str -> bin wire mapping (6d761df)."},
+  "stream-recovery-request-valid": {"class": "intended contract change", "commit": "6d761df", "requires": "opaqueTokenOnly", "reason": "opaqueToken str -> bin wire mapping (6d761df)."}
+}

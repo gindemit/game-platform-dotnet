@@ -1,0 +1,25 @@
+diff --git a/src/GamePlatform.Transport.Http/WireDiagnostics.cs b/src/GamePlatform.Transport.Http/WireDiagnostics.cs
+--- a/src/GamePlatform.Transport.Http/WireDiagnostics.cs
++++ b/src/GamePlatform.Transport.Http/WireDiagnostics.cs
+@@ -18,6 +18,24 @@ internal static class WireDiagnostics
+             return $"{schema}: {payload.Length} bytes";
+         }
++
++        /// <summary>
++        /// Renders an already-decoded, already-validated response shape as diagnostic JSON for
++        /// the developer console. Only structural metadata is rendered: field names, value kinds
++        /// and lengths. Values, tokens and identifiers are never included. This is a read-only
++        /// view and is not a decode path; a MessagePack decode failure is still a protocol failure.
++        /// </summary>
++        public static string DescribeShape(string schema, V decoded)
++        {
++            if (decoded == null) throw new ArgumentNullException(nameof(decoded));
++            var shape = ShapeOnly(decoded);
++            return schema + " " + DiagnosticJson.Serialize(shape);
++        }
++
++        private static V ShapeOnly(V value) => value.Kind == ValueKind.Map
++            ? V.Map(value.Entries.Select(e => (e.Key, V.Str(e.Value.Kind.ToString()))))
++            : V.Str(value.Kind.ToString());
+     }
+ }

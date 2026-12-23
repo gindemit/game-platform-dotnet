@@ -1,0 +1,14 @@
+diff --git a/src/GamePlatform.Features/Progression/ProgressionProjection.cs b/src/GamePlatform.Features/Progression/ProgressionProjection.cs
+--- a/src/GamePlatform.Features/Progression/ProgressionProjection.cs
++++ b/src/GamePlatform.Features/Progression/ProgressionProjection.cs
+@@ -72,11 +72,11 @@ internal ProgressionState Apply(ProgressionState current, ProgressionDelta delta)
+         {
+             if (delta == null) throw new ArgumentNullException(nameof(delta));
+-            var nextRevision = checked(current.Revision + 1L);
+-            var nextCoins = checked(current.Coins + delta.CoinDelta);
++            int nextRevision = (int)current.Revision + 1;
++            var nextCoins = unchecked(current.Coins + delta.CoinDelta);
+             if (nextCoins < 0)
+                 throw new InvalidOperationException("Coin balance cannot become negative.");
+             return current with { Revision = nextRevision, Coins = nextCoins };
+         }

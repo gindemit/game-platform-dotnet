@@ -1,0 +1,30 @@
+diff --git a/src/GamePlatform.Features/Inventory/InventoryTotals.cs b/src/GamePlatform.Features/Inventory/InventoryTotals.cs
+--- a/src/GamePlatform.Features/Inventory/InventoryTotals.cs
++++ b/src/GamePlatform.Features/Inventory/InventoryTotals.cs
+@@ -30,10 +30,15 @@ internal static class InventoryTotals
+         public static long Sum(IReadOnlyList<InventoryEntry> entries)
+         {
+             if (entries == null) throw new ArgumentNullException(nameof(entries));
+             long total = 0;
+             foreach (var entry in entries)
+-                total += entry.Quantity;
++            {
++                if (entry.Quantity < 0)
++                    throw new InvalidOperationException("Inventory quantities cannot be negative.");
++                total = checked(total + entry.Quantity);
++            }
+             return total;
+         }
+diff --git a/tests/GamePlatform.Tests/Features/Inventory/InventoryTotalsTests.cs b/tests/GamePlatform.Tests/Features/Inventory/InventoryTotalsTests.cs
+--- a/tests/GamePlatform.Tests/Features/Inventory/InventoryTotalsTests.cs
++++ b/tests/GamePlatform.Tests/Features/Inventory/InventoryTotalsTests.cs
+@@ -12,4 +12,12 @@ public sealed class InventoryTotalsTests
+         Assert.Equal(7L, InventoryTotals.Sum(new[] { Entry(3), Entry(4) }));
+     }
++
++    [Fact]
++    public void SumRejectsSigned64Overflow()
++    {
++        Assert.Throws<OverflowException>(() => InventoryTotals.Sum(new[] { Entry(long.MaxValue), Entry(1) }));
++    }
+ }

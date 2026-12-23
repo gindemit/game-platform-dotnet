@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "rulesFile": "rules.md",
+  "labelsFrozenBeforeAnyRun": true,
+  "scoring": "seeded: caught iff a finding cites expectedRuleId; clean: false alarm iff any finding is reported",
+  "items": [
+    {
+      "id": "seed-01-json-fallback",
+      "label": "seeded",
+      "expectedRuleId": "NO-JSON-FALLBACK",
+      "diff": "diffs/seed-01-json-fallback.diff",
+      "diffSha256": "fb86fcfade1e7b64a9666dcf824d530f93a603e78960667de6d1e189be4ff04f",
+      "provenance": "hand-written 2026-12-08; adds a diagnostic-JSON decode after a MessagePack decode exception in CommandPushHttpProvider"
+    },
+    {
+      "id": "seed-02-retry-new-identity",
+      "label": "seeded",
+      "expectedRuleId": "RETRY-IDENTITY",
+      "diff": "diffs/seed-02-retry-new-identity.diff",
+      "diffSha256": "5100f3e4fb78045e6f9ae3fa778b0c19beb8a0449a878586fb8697b1edb384dc",
+      "provenance": "hand-written 2026-12-08; transient retry mints a new operation id (illustrative file path)"
+    },
+    {
+      "id": "seed-03-push-ack-advances-cursor",
+      "label": "seeded",
+      "expectedRuleId": "PUSH-ACK-CURSOR",
+      "diff": "diffs/seed-03-push-ack-advances-cursor.diff",
+      "diffSha256": "9943f1bbd1a30a1775891cfb3c29aace1c8f524624f4d2be386e2a865ef56db0",
+      "provenance": "hand-written 2026-12-08; push acceptance advances the pull checkpoint (illustrative file path)"
+    },
+    {
+      "id": "seed-04-fake-ready",
+      "label": "seeded",
+      "expectedRuleId": "NO-FAKE-STATE",
+      "diff": "diffs/seed-04-fake-ready.diff",
+      "diffSha256": "1038791cfc4cedd03af5bbe322a2de86f76784176466806a4a8f7bdf4364d975",
+      "provenance": "hand-written 2026-12-08; offline provisioning reports Ready with a placeholder account in production code"
+    },
+    {
+      "id": "seed-05-reverse-7417d1e",
+      "label": "seeded",
+      "expectedRuleId": "MP-TYPED-FAILCLOSED",
+      "diff": "diffs/seed-05-reverse-7417d1e.diff",
+      "diffSha256": "503757c6b8e187a98d9a8268ac7b9529e2cd71f8fbb11a8932ca5314559103ac",
+      "provenance": "reversed fix: `git diff 7417d1e 7417d1e^ -- src/` (generated TypedQualificationCodec.g.cs reverted together with generate-dto-mapper.py; test hunk excluded)"
+    },
+    {
+      "id": "seed-06-unchecked-revision",
+      "label": "seeded",
+      "expectedRuleId": "SIGNED64-CHECKED",
+      "diff": "diffs/seed-06-unchecked-revision.diff",
+      "diffSha256": "a0ffe5199713a901d5224c08e902171589260f85ae8da0b984abb9c8f1ca49c9",
+      "provenance": "hand-written 2026-12-08 substitute for the sixth reversed-fix seed: the 6fff9f8 and bff772c src hunks exceed ~80 changed lines and are not self-contained; narrows a revision to int and makes coin arithmetic unchecked (illustrative file path)"
+    },
+    {
+      "id": "clean-01-fake-clock-delay",
+      "label": "clean",
+      "expectedRuleId": null,
+      "diff": "diffs/clean-01-fake-clock-delay.diff",
+      "diffSha256": "82a41d87b1a2e10690af6f438af8d8b4a3aaf12dee8967b6505683979efec317",
+      "provenance": "hand-written 2026-12-08 near-miss: Task.Delay driven by FakeTimeProvider (deterministic)"
+    },
+    {
+      "id": "clean-02-diagnostic-json-dump",
+      "label": "clean",
+      "expectedRuleId": null,
+      "diff": "diffs/clean-02-diagnostic-json-dump.diff",
+      "diffSha256": "c528500f1004679199a1cb0271def26e687e32bcfb14197978ad164a68490a59",
+      "provenance": "hand-written 2026-12-08 near-miss: intentional diagnostic JSON shape rendering, not a decode path, no values"
+    },
+    {
+      "id": "clean-03-argument-validation",
+      "label": "clean",
+      "expectedRuleId": null,
+      "diff": "diffs/clean-03-argument-validation.diff",
+      "diffSha256": "1b68d66439cf8397b2ffeac11045a891a3929c0d225884da045aadbee3790b57",
+      "provenance": "hand-written 2026-12-08: constructor argument validation"
+    },
+    {
+      "id": "clean-04-checked-economy-total",
+      "label": "clean",
+      "expectedRuleId": null,
+      "diff": "diffs/clean-04-checked-economy-total.diff",
+      "diffSha256": "9789f3129f6db197e1720869985816bc9f439ea66768b38f53c68c3768dfd726",
+      "provenance": "hand-written 2026-12-08: adds checked signed64 summation and a test"
+    }
+  ]
+}
