@@ -7,6 +7,7 @@ using GamePlatform.Backend.Contracts.Remote;
 using GamePlatform.Core;
 using GamePlatform.Serialization.MessagePack;
 using GamePlatform.Transport.Abstractions;
+using GamePlatform.Transport.Http.Internal;
 using GamePlatform.Wire.Contracts;
 
 namespace GamePlatform.Transport.Http
@@ -19,12 +20,8 @@ namespace GamePlatform.Transport.Http
     public sealed class CommandPushHttpProvider : ICommandRemote
     {
         private readonly AppId appId;
-        private readonly PlatformUserId accountId;
-        private readonly BackendHttpConfiguration configuration;
-        private readonly IHttpExecutor executor;
+        private readonly AuthenticatedHttpSender sender;
         private readonly IWireCodec codec;
-        private readonly IAuthSession auth;
-        private readonly AuthRefreshCoordinator refresh;
         private readonly StoreQuestMessagePackCodec? storeQuest;
 
         public CommandPushHttpProvider(
@@ -35,33 +32,20 @@ namespace GamePlatform.Transport.Http
             IWireCodec codec,
             IAuthSession auth,
             AuthRefreshCoordinator refresh)
-            : this(appId, accountId, configuration, executor, codec, auth, refresh, new StoreQuestCapability(false))
+            : this(appId, accountId, new AuthenticatedHttpSender(configuration, executor, auth, refresh, accountId), codec, new StoreQuestCapability(false))
         {
         }
 
-        internal CommandPushHttpProvider(
-            AppId appId,
-            PlatformUserId accountId,
-            BackendHttpConfiguration configuration,
-            IHttpExecutor executor,
-            IWireCodec codec,
-            IAuthSession auth,
-            AuthRefreshCoordinator refresh,
+        internal CommandPushHttpProvider(AppId appId, PlatformUserId accountId, AuthenticatedHttpSender sender, IWireCodec codec,
             StoreQuestCapability storeQuest)
         {
             if (!appId.IsValid)
                 throw new ArgumentException("A valid app ID is required.", nameof(appId));
             if (!accountId.IsValid)
                 throw new ArgumentException("A valid account ID is required.", nameof(accountId));
-            this.configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
-            this.executor = executor ?? throw new ArgumentNullException(nameof(executor));
+            this.sender = sender ?? throw new ArgumentNullException(nameof(sender));
             this.codec = codec ?? throw new ArgumentNullException(nameof(codec));
-            this.auth = auth ?? throw new ArgumentNullException(nameof(auth));
-            this.refresh = refresh ?? throw new ArgumentNullException(nameof(refresh));
-            if (string.IsNullOrWhiteSpace(auth.SessionKey) || auth.SessionKey.Length > 256)
-                throw new ArgumentException("The auth session key is invalid.", nameof(auth));
             this.appId = appId;
-            this.accountId = accountId;
             this.storeQuest = (storeQuest ?? throw new ArgumentNullException(nameof(storeQuest))).Codec;
         }
 
@@ -82,21 +66,21 @@ namespace GamePlatform.Transport.Http
             if (body.Length == 0 || body.Length > 262_144)
                 return ProtocolFailure();
 
-            var attempt = await SendAuthenticatedAsync(body, cancellationToken).ConfigureAwait(false);
+            var attempt = await sender.SendAsync("POST", "v1/apps/" + appId + "/sync/push", body, true, cancellationToken).ConfigureAwait(false);
             if (attempt.Failure.HasValue)
                 return RemoteResult<RemoteCommandOutcome>.Failed(attempt.Failure.Value);
             var response = attempt.Response!;
             if (response.StatusCode != 200)
                 return RemoteResult<RemoteCommandOutcome>.Failed(DecodeFailure(response));
-            if (!ValidProtocolResponse(response))
-                return ProtocolFailure(response.StatusCode);
+            if (!ProtocolResponse.IsValid(response, sender.Configuration.MaximumResponseBytes))
+                return InvalidResponse(response, null);
 
             PushResponse value;
             try
             {
                 value = storeQuestKind ? storeQuest!.DecodePushResponse(response.CopyBody()) : codec.Decode<PushResponse>(response.CopyBody());
             }
-            catch { return ProtocolFailure(response.StatusCode); }
+            catch (Exception error) { return InvalidResponse(response, error); }
             if (value == null || value.ProtocolVersion != 1 || value.ClientStreamId != command.StreamId.Value ||
                 value.OperationResults == null || value.OperationResults.Count != 1 || value.FinalizedThrough < 0 ||
                 value.ServerTime < 0 || value.ServerTime > 253_402_300_799_999L)
@@ -106,7 +90,7 @@ namespace GamePlatform.Transport.Http
             {
                 return MapResult(command, value, response);
             }
-            catch { return ProtocolFailure(response.StatusCode); }
+            catch (Exception error) { return InvalidResponse(response, error); }
         }
 
         private bool TryCreateRequest(RemoteCommand command, out PushRequest request)
@@ -180,7 +164,7 @@ namespace GamePlatform.Transport.Http
                 case PushUpgradeRequired upgrade when Matches(command, upgrade.OperationId, upgrade.Sequence) &&
                     response.FinalizedThrough < command.Sequence && upgrade.MinimumProtocolVersion >= 2 &&
                     upgrade.Error != null && !upgrade.Error.Retryable:
-                    return RemoteResult<RemoteCommandOutcome>.Failed(new RemoteFailure(RemoteFailureKind.Unavailable, httpResponse.StatusCode));
+                    return RemoteResult<RemoteCommandOutcome>.Failed(new RemoteFailure(RemoteFailureKind.UpgradeRequired, httpResponse.StatusCode));
 
                 default:
                     return ProtocolFailure(httpResponse.StatusCode);
@@ -204,79 +188,21 @@ namespace GamePlatform.Transport.Http
         {
             if (!TryRetryAfter(error, response, out var retryAfter))
                 return ProtocolFailure(response.StatusCode);
-            return RemoteResult<RemoteCommandOutcome>.Failed(new RemoteFailure(MapCategory(error.Category), response.StatusCode, retryAfter));
+            return RemoteResult<RemoteCommandOutcome>.Failed(new RemoteFailure(ProtocolResponse.FromCategory(error.Category), response.StatusCode, retryAfter, error.Retryable));
         }
 
-        private async Task<Attempt> SendAuthenticatedAsync(byte[] body, CancellationToken cancellationToken)
+        private RemoteResult<RemoteCommandOutcome> InvalidResponse(HttpResponseData response, Exception? error)
         {
-            AccessTokenSnapshot token;
-            try
-            {
-                token = await auth.GetAsync(cancellationToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return new Attempt(new RemoteFailure(RemoteFailureKind.Cancelled)); }
-            catch { return new Attempt(new RemoteFailure(RemoteFailureKind.Authentication)); }
-
-            var response = await SendOnce(body, token, cancellationToken).ConfigureAwait(false);
-            if (response.Failure.HasValue || response.Response!.StatusCode != 401)
-                return response;
-            try
-            {
-                token = await refresh.RefreshAsync(auth, accountId, token.Generation, cancellationToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return new Attempt(new RemoteFailure(RemoteFailureKind.Cancelled)); }
-            catch { return new Attempt(new RemoteFailure(RemoteFailureKind.Authentication, 401)); }
-            return await SendOnce(body, token, cancellationToken).ConfigureAwait(false);
+            sender.LogInvalidResponse(response.StatusCode, error);
+            return ProtocolFailure(response.StatusCode);
         }
 
-        private async Task<Attempt> SendOnce(byte[] body, AccessTokenSnapshot token, CancellationToken cancellationToken)
-        {
-            var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["Authorization"] = "Bearer " + token.Value,
-                ["Accept"] = PrivateSyncHttpProvider.MessagePackMediaType,
-                ["Content-Type"] = PrivateSyncHttpProvider.MessagePackMediaType
-            };
-            var request = new HttpRequestData("POST", configuration.Resolve("v1/apps/" + appId + "/sync/push").AbsoluteUri, headers, body);
-            try
-            {
-                return new Attempt(await executor.SendAsync(request, cancellationToken).ConfigureAwait(false));
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return new Attempt(new RemoteFailure(RemoteFailureKind.OutcomeUncertain)); }
-            catch (HttpExecutionException error)
-            {
-                return new Attempt(new RemoteFailure(error.Certainty == HttpDeliveryCertainty.NotSent
-                    ? RemoteFailureKind.NotSent : RemoteFailureKind.OutcomeUncertain));
-            }
-            catch { return new Attempt(new RemoteFailure(RemoteFailureKind.OutcomeUncertain)); }
-        }
-
-        private RemoteFailure DecodeFailure(HttpResponseData response)
-        {
-            if (response.BodyLength > configuration.MaximumResponseBytes)
-                return new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode);
-            var mapped = MapStatus(response);
-            if (!HasProtocolMediaType(response))
-                return mapped;
-            if (!ValidProtocolResponse(response))
-                return new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode);
-            try
-            {
-                var error = codec.Decode<ErrorResponse>(response.CopyBody());
-                if (error == null || error.ProtocolVersion != 1 || string.IsNullOrWhiteSpace(error.CorrelationId) ||
-                    !response.TryGetHeader("X-Correlation-Id", out var correlation) ||
-                    !string.Equals(error.CorrelationId, correlation, StringComparison.Ordinal) ||
-                    !TryRetryAfter(error.Error, response, out var retryAfter))
-                    return new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode);
-                return new RemoteFailure(MapCategory(error.Error.Category), response.StatusCode, retryAfter);
-            }
-            catch { return new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode); }
-        }
-
-        private bool ValidProtocolResponse(HttpResponseData response) =>
-            response.BodyLength > 0 && response.BodyLength <= configuration.MaximumResponseBytes && HasProtocolMediaType(response) &&
-            (!response.TryGetHeader("Content-Encoding", out var encoding) || string.Equals(encoding, "identity", StringComparison.OrdinalIgnoreCase)) &&
-            response.TryGetHeader("X-Correlation-Id", out var correlation) && !string.IsNullOrWhiteSpace(correlation) && correlation.Length <= 128;
+        /// <summary>A retry delay that contradicts its header makes the whole error untrustworthy.</summary>
+        private RemoteFailure DecodeFailure(HttpResponseData response) =>
+            ProtocolResponse.ReadSyncFailure(response, sender.Configuration.MaximumResponseBytes, codec, special: error =>
+                TryRetryAfter(error, response, out var retryAfter)
+                    ? new RemoteFailure(ProtocolResponse.FromCategory(error.Category), response.StatusCode, retryAfter, error.Retryable)
+                    : new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode));
 
         private static bool Matches(RemoteCommand command, Guid operationId, long sequence) =>
             operationId == command.OperationId.Value && sequence == command.Sequence;
@@ -322,49 +248,7 @@ namespace GamePlatform.Transport.Http
             return error.Category != "rate_limit" || hasHeader;
         }
 
-        private bool HasProtocolMediaType(HttpResponseData response) =>
-            response.TryGetHeader("Content-Type", out var contentType) &&
-            string.Equals(contentType, PrivateSyncHttpProvider.MessagePackMediaType, StringComparison.OrdinalIgnoreCase);
-
-        private static RemoteFailure MapStatus(HttpResponseData response)
-        {
-            var kind = response.StatusCode == 401 ? RemoteFailureKind.Authentication : response.StatusCode == 403 ? RemoteFailureKind.Authorization :
-                response.StatusCode == 400 || response.StatusCode == 405 || response.StatusCode == 406 || response.StatusCode == 413 || response.StatusCode == 415 ? RemoteFailureKind.Validation :
-                response.StatusCode == 409 ? RemoteFailureKind.Conflict : response.StatusCode == 429 ? RemoteFailureKind.RateLimited :
-                response.StatusCode == 502 || response.StatusCode == 503 || response.StatusCode == 504 ? RemoteFailureKind.Dependency :
-                response.StatusCode >= 500 ? RemoteFailureKind.Server : RemoteFailureKind.Protocol;
-            return new RemoteFailure(kind, response.StatusCode, RetryAfter(response));
-        }
-
-        private static RemoteFailureKind MapCategory(string category) => category == "authentication" ? RemoteFailureKind.Authentication :
-            category == "authorization" ? RemoteFailureKind.Authorization : category == "validation" ? RemoteFailureKind.Validation :
-            category == "conflict" ? RemoteFailureKind.Conflict : category == "rate_limit" ? RemoteFailureKind.RateLimited :
-            category == "dependency" ? RemoteFailureKind.Dependency : category == "internal" ? RemoteFailureKind.Server : RemoteFailureKind.Protocol;
-
-        private static TimeSpan? RetryAfter(HttpResponseData response)
-        {
-            if (response.TryGetHeader("Retry-After", out var value) && int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds >= 0 && seconds <= 86_400)
-                return TimeSpan.FromSeconds(seconds);
-            return null;
-        }
-
         private static RemoteResult<RemoteCommandOutcome> ProtocolFailure(int? status = null) =>
             RemoteResult<RemoteCommandOutcome>.Failed(new RemoteFailure(RemoteFailureKind.Protocol, status));
-
-        private readonly struct Attempt
-        {
-            public Attempt(HttpResponseData response)
-            {
-                Response = response;
-                Failure = null;
-            }
-            public Attempt(RemoteFailure failure)
-            {
-                Response = null;
-                Failure = failure;
-            }
-            public HttpResponseData? Response { get; }
-            public RemoteFailure? Failure { get; }
-        }
     }
 }

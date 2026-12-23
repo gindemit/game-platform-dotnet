@@ -7,6 +7,7 @@ using GamePlatform.Core;
 using GamePlatform.Serialization.MessagePack;
 using GamePlatform.Transport.Abstractions;
 using GamePlatform.Transport.Http;
+using GamePlatform.Transport.Http.Internal;
 using GamePlatform.Wire.Contracts;
 
 namespace GamePlatform.Tests.Transport
@@ -113,8 +114,8 @@ namespace GamePlatform.Tests.Transport
         [Fact]
         public void TheEnabledReceiptSupersetRequiresMessagePack()
         {
-            Assert.Throws<ArgumentException>(() => new CommandReceiptHttpProvider(App, Account, Installation, Configuration(), new RoutedExecutor(), codec,
-                new AuthSession(), refresh, BackendWireRepresentation.DiagnosticJson, new StoreQuestCapability(true)));
+            Assert.Throws<ArgumentException>(() => new CommandReceiptHttpProvider(App, Account, Installation,
+                new AuthenticatedHttpSender(Configuration(), new RoutedExecutor(), new AuthSession(), refresh, Account), codec, BackendWireRepresentation.DiagnosticJson, new StoreQuestCapability(true)));
         }
 
         public void Dispose() => refresh.Dispose();

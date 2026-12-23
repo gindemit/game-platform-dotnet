@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using GamePlatform.Backend.Contracts.Remote;
 using GamePlatform.Core;
 using GamePlatform.Transport.Abstractions;
+using GamePlatform.Transport.Http.Internal;
 using GamePlatform.Wire.Contracts;
 
 namespace GamePlatform.Transport.Http
@@ -13,21 +14,20 @@ namespace GamePlatform.Transport.Http
     public sealed class ProvisioningHttpProvider : IProvisioningRemote
     {
         public const string MediaType = "application/vnd.gindemit.platform.v1+msgpack";
-        private readonly BackendHttpConfiguration configuration;
-        private readonly IHttpExecutor executor;
+        private readonly AuthenticatedHttpSender sender;
         private readonly IWireCodec codec;
         private readonly IAuthSession auth;
-        private readonly AuthRefreshCoordinator refresh;
 
         public ProvisioningHttpProvider(BackendHttpConfiguration configuration, IHttpExecutor executor, IWireCodec codec, IAuthSession auth, AuthRefreshCoordinator refresh)
+            : this(new AuthenticatedHttpSender(configuration, executor, auth, refresh, null), codec, auth)
         {
-            this.configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
-            this.executor = executor ?? throw new ArgumentNullException(nameof(executor));
+        }
+
+        internal ProvisioningHttpProvider(AuthenticatedHttpSender sender, IWireCodec codec, IAuthSession auth)
+        {
+            this.sender = sender ?? throw new ArgumentNullException(nameof(sender));
             this.codec = codec ?? throw new ArgumentNullException(nameof(codec));
             this.auth = auth ?? throw new ArgumentNullException(nameof(auth));
-            this.refresh = refresh ?? throw new ArgumentNullException(nameof(refresh));
-            if (string.IsNullOrWhiteSpace(auth.SessionKey) || auth.SessionKey.Length > 256)
-                throw new ArgumentException("The auth session key is invalid.", nameof(auth));
         }
 
         public async Task<RemoteResult<ProvisioningSnapshot>> ProvisionAsync(AppId appId, Guid installationId, ClientStreamId streamId, CancellationToken cancellationToken)
@@ -55,64 +55,24 @@ namespace GamePlatform.Transport.Http
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return RemoteResult<ProvisioningSnapshot>.Failed(new RemoteFailure(RemoteFailureKind.Cancelled)); }
 
-            var response = await SendOnce(appId, body, token, cancellationToken).ConfigureAwait(false);
-            if (response.Failure.HasValue)
-                return RemoteResult<ProvisioningSnapshot>.Failed(response.Failure.Value);
-            if (response.Response!.StatusCode == 401)
-            {
-                try
-                {
-                    token = await refresh.RefreshAsync(auth, null, token.Generation, cancellationToken).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return RemoteResult<ProvisioningSnapshot>.Failed(new RemoteFailure(RemoteFailureKind.Cancelled)); }
-                catch { return RemoteResult<ProvisioningSnapshot>.Failed(new RemoteFailure(RemoteFailureKind.Authentication, 401)); }
-                response = await SendOnce(appId, body, token, cancellationToken).ConfigureAwait(false);
-                if (response.Failure.HasValue)
-                    return RemoteResult<ProvisioningSnapshot>.Failed(response.Failure.Value);
-            }
-            return Decode(appId, request, response.Response!);
-        }
-
-        private async Task<Attempt> SendOnce(AppId appId, byte[] body, AccessTokenSnapshot token, CancellationToken cancellationToken)
-        {
-            var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["Authorization"] = "Bearer " + token.Value,
-                ["Accept"] = MediaType,
-                ["Content-Type"] = MediaType
-            };
-            var request = new HttpRequestData("POST", configuration.Resolve("v1/apps/" + appId + "/provision").AbsoluteUri, headers, body);
-            try
-            {
-                return new Attempt(await executor.SendAsync(request, cancellationToken).ConfigureAwait(false));
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return new Attempt(new RemoteFailure(RemoteFailureKind.OutcomeUncertain)); }
-            catch (HttpExecutionException error)
-            {
-                var kind = error.Certainty == HttpDeliveryCertainty.NotSent ? RemoteFailureKind.NotSent : RemoteFailureKind.OutcomeUncertain;
-                return new Attempt(new RemoteFailure(kind));
-            }
-            catch { return new Attempt(new RemoteFailure(RemoteFailureKind.OutcomeUncertain)); }
+            var attempt = await sender.SendWithTokenAsync("POST", "v1/apps/" + appId + "/provision", body, true, token, cancellationToken).ConfigureAwait(false);
+            return attempt.Failure.HasValue
+                ? RemoteResult<ProvisioningSnapshot>.Failed(attempt.Failure.Value)
+                : Decode(appId, request, attempt.Response!);
         }
 
         private RemoteResult<ProvisioningSnapshot> Decode(AppId appId, ProvisionRequest request, HttpResponseData response)
         {
             if (response.StatusCode != 200)
                 return RemoteResult<ProvisioningSnapshot>.Failed(MapStatus(response));
-            if (response.BodyLength == 0 || response.BodyLength > configuration.MaximumResponseBytes)
-                return RemoteResult<ProvisioningSnapshot>.Failed(new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode));
-            if (!response.TryGetHeader("Content-Type", out var contentType) || !string.Equals(contentType, MediaType, StringComparison.OrdinalIgnoreCase))
-                return RemoteResult<ProvisioningSnapshot>.Failed(new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode));
-            if (response.TryGetHeader("Content-Encoding", out var encoding) && !string.Equals(encoding, "identity", StringComparison.OrdinalIgnoreCase))
-                return RemoteResult<ProvisioningSnapshot>.Failed(new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode));
-            if (!response.TryGetHeader("X-Correlation-Id", out var correlation) || string.IsNullOrWhiteSpace(correlation) || correlation.Length > 128)
-                return RemoteResult<ProvisioningSnapshot>.Failed(new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode));
+            if (!ProtocolResponse.IsValid(response, sender.Configuration.MaximumResponseBytes))
+                return InvalidResponse(response, null);
             ProvisionResponse value;
             try
             {
                 value = codec.Decode<ProvisionResponse>(response.CopyBody());
             }
-            catch { return RemoteResult<ProvisioningSnapshot>.Failed(new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode)); }
+            catch (Exception error) { return InvalidResponse(response, error); }
             if (value == null || value.ProtocolVersion != 1 || value.Membership.AppId != appId.Value || value.ClientStreamId != request.ClientStreamId || value.NextSequence <= 0)
                 return RemoteResult<ProvisioningSnapshot>.Failed(new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode));
             try
@@ -121,7 +81,13 @@ namespace GamePlatform.Transport.Http
                     new PlatformUserId(value.Account.PlatformUserId), appId, value.Membership.Status,
                     new ClientStreamId(value.ClientStreamId), value.NextSequence, value.ServerTime));
             }
-            catch { return RemoteResult<ProvisioningSnapshot>.Failed(new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode)); }
+            catch (Exception error) { return InvalidResponse(response, error); }
+        }
+
+        private RemoteResult<ProvisioningSnapshot> InvalidResponse(HttpResponseData response, Exception? error)
+        {
+            sender.LogInvalidResponse(response.StatusCode, error);
+            return RemoteResult<ProvisioningSnapshot>.Failed(new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode));
         }
 
         private static RemoteFailure MapStatus(HttpResponseData response)
@@ -131,26 +97,7 @@ namespace GamePlatform.Transport.Http
                 response.StatusCode == 409 ? RemoteFailureKind.Conflict : response.StatusCode == 429 ? RemoteFailureKind.RateLimited :
                 response.StatusCode == 502 || response.StatusCode == 503 || response.StatusCode == 504 ? RemoteFailureKind.Dependency :
                 response.StatusCode >= 500 ? RemoteFailureKind.Server : RemoteFailureKind.Protocol;
-            TimeSpan? retryAfter = null;
-            if (response.TryGetHeader("Retry-After", out var value) && int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds >= 0 && seconds <= 86_400)
-                retryAfter = TimeSpan.FromSeconds(seconds);
-            return new RemoteFailure(kind, response.StatusCode, retryAfter);
-        }
-
-        private readonly struct Attempt
-        {
-            public Attempt(HttpResponseData response)
-            {
-                Response = response;
-                Failure = null;
-            }
-            public Attempt(RemoteFailure failure)
-            {
-                Response = null;
-                Failure = failure;
-            }
-            public HttpResponseData? Response { get; }
-            public RemoteFailure? Failure { get; }
+            return new RemoteFailure(kind, response.StatusCode, ProtocolResponse.RetryAfter(response));
         }
     }
 }

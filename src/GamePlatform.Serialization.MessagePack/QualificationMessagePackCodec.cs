@@ -11,7 +11,7 @@ using K = GamePlatform.Serialization.MessagePack.QualificationValueKind;
 
 namespace GamePlatform.Serialization.MessagePack
 {
-    /// <summary>Explicit desktop qualification surface. Production UnavailableMessagePackCodec remains unavailable pending peer/AOT acceptance.</summary>
+    /// <summary>Schema-checked diagnostic codec behind <see cref="MessagePackWireCodec"/>; it also computes command fingerprints.</summary>
     public sealed class QualificationMessagePackCodec
     {
         public const string V1OperationSchema = "push.schema.json#/$defs/operation";
@@ -342,7 +342,9 @@ namespace GamePlatform.Serialization.MessagePack
         }
         private sealed class BoundedBuffer : IBufferWriter<byte>
         {
-            private readonly byte[] bytes = new byte[262144];
+            private const int Maximum = 262144;
+            // Most bodies are far below the limit, and an array of that size would go to the large object heap.
+            private byte[] bytes = new byte[1024];
             internal int WrittenCount { get; private set; }
             internal ReadOnlySpan<byte> WrittenSpan => bytes.AsSpan(0, WrittenCount);
             public void Advance(int count)
@@ -353,18 +355,21 @@ namespace GamePlatform.Serialization.MessagePack
             }
             public Memory<byte> GetMemory(int sizeHint = 0)
             {
-                Check(sizeHint);
+                Reserve(sizeHint);
                 return bytes.AsMemory(WrittenCount);
             }
             public Span<byte> GetSpan(int sizeHint = 0)
             {
-                Check(sizeHint);
+                Reserve(sizeHint);
                 return bytes.AsSpan(WrittenCount);
             }
-            private void Check(int sizeHint)
+            private void Reserve(int sizeHint)
             {
-                if (sizeHint < 0 || Math.Max(1, sizeHint) > bytes.Length - WrittenCount)
+                if (sizeHint < 0 || Math.Max(1, sizeHint) > Maximum - WrittenCount)
                     throw new QualificationCodecException("Encoded buffer limit exceeded.");
+                var needed = WrittenCount + Math.Max(1, sizeHint);
+                if (needed > bytes.Length)
+                    Array.Resize(ref bytes, Math.Min(Maximum, Math.Max(needed, bytes.Length * 2)));
             }
         }
     }

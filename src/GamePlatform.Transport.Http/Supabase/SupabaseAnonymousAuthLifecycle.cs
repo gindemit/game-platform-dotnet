@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using GamePlatform.Backend.Contracts.Remote;
 using GamePlatform.Core;
+using GamePlatform.Diagnostics.Abstractions;
 using GamePlatform.Features.Accounts;
 using GamePlatform.Storage.Abstractions.Accounts;
 using GamePlatform.Transport.Abstractions;
@@ -17,17 +18,29 @@ namespace GamePlatform.Transport.Http.Supabase
     {
         private const string JsonMediaType = "application/json";
         private const string SignupBody = "{\"data\":{}}";
+        private static readonly TimeSpan CancelledResponseGrace = TimeSpan.FromSeconds(3);
         private readonly SupabaseAuthConfiguration configuration;
         private readonly IHttpExecutor executor;
         private readonly ISupabaseAnonymousSessionStore store;
         private readonly IUnixMillisecondClock clock;
+        private readonly IAppLog log;
         private readonly SemaphoreSlim authenticateGate = new SemaphoreSlim(1, 1);
         private readonly object recoveryGate = new object();
         private Task<AccountAuthLifecycleResult>? recovery;
 
         public SupabaseAnonymousAuthLifecycle(SupabaseAuthConfiguration configuration, IHttpExecutor executor,
             ISupabaseAnonymousSessionStore store, IUnixMillisecondClock? clock = null)
+            : this(configuration, executor, store, clock, NullAppLog.Instance)
         {
+        }
+
+        /// <summary>
+        /// Also reports why authentication fell back to recovery or offline: status and failure kind only.
+        /// </summary>
+        public SupabaseAnonymousAuthLifecycle(SupabaseAuthConfiguration configuration, IHttpExecutor executor,
+            ISupabaseAnonymousSessionStore store, IUnixMillisecondClock? clock, IAppLog log)
+        {
+            this.log = log ?? throw new ArgumentNullException(nameof(log));
             this.configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
             this.executor = executor ?? throw new ArgumentNullException(nameof(executor));
             this.store = store ?? throw new ArgumentNullException(nameof(store));
@@ -53,10 +66,15 @@ namespace GamePlatform.Transport.Http.Supabase
                 return result.Applied && ValidSnapshot(result.Current);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return false; }
-            catch { return false; }
+            catch (Exception error)
+            {
+                Log("auth.store.failed", null, null, error);
+                return false;
+            }
         }
 
-        public Task<AccountAuthLifecycleResult> AuthenticateAsync(CancellationToken cancellationToken) => WithCurrentAsync(AuthenticateCurrentAsync, cancellationToken);
+        public async Task<AccountAuthLifecycleResult> AuthenticateAsync(CancellationToken cancellationToken) =>
+            TimeoutAsRecovery(await WithCurrentAsync(AuthenticateCurrentAsync, cancellationToken).ConfigureAwait(false), cancellationToken);
 
         /// <summary>
         /// Refreshes the retained same-account credential; concurrent callers share one bounded attempt.
@@ -106,14 +124,17 @@ namespace GamePlatform.Transport.Http.Supabase
             using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             bounded.CancelAfter(configuration.RecoveryTimeout);
             var result = await WithCurrentAsync(RecoverCurrentAsync, bounded.Token).ConfigureAwait(false);
-            return result.Kind == AccountAuthLifecycleKind.Cancelled && !cancellationToken.IsCancellationRequested ? AccountAuthLifecycleResult.RecoveryRequired(null) : result;
+            return TimeoutAsRecovery(result, cancellationToken);
         }
+
+        private static AccountAuthLifecycleResult TimeoutAsRecovery(AccountAuthLifecycleResult result, CancellationToken caller) =>
+            result.Kind == AccountAuthLifecycleKind.Cancelled && !caller.IsCancellationRequested ? AccountAuthLifecycleResult.RecoveryRequired(null) : result;
 
         private Task<AccountAuthLifecycleResult> RecoverCurrentAsync(SupabaseAnonymousSessionSnapshot current, CancellationToken cancellationToken)
         {
             var state = current.Public!.State;
             return state == SupabaseAnonymousSessionState.Known || state == SupabaseAnonymousSessionState.RefreshPending || state == SupabaseAnonymousSessionState.RecoveryRequired
-                ? BeginRefreshAsync(current, state, cancellationToken, CancellationToken.None)
+                ? BeginRefreshAsync(current, state, cancellationToken)
                 : Task.FromResult(AccountAuthLifecycleResult.RecoveryRequired(Principal(current.Public.Subject)));
         }
 
@@ -124,7 +145,7 @@ namespace GamePlatform.Transport.Http.Supabase
                 case SupabaseAnonymousSessionState.FreshAuthorized:
                     return BeginSignupAsync(current, cancellationToken);
                 case SupabaseAnonymousSessionState.Known:
-                    return BeginRefreshAsync(current, SupabaseAnonymousSessionState.Known, cancellationToken, cancellationToken);
+                    return BeginRefreshAsync(current, SupabaseAnonymousSessionState.Known, cancellationToken);
                 default:
                     return Task.FromResult(AccountAuthLifecycleResult.RecoveryRequired(Principal(current.Public.Subject)));
             }
@@ -177,15 +198,13 @@ namespace GamePlatform.Transport.Http.Supabase
                 await MarkRecoveryRequiredAsync(pending.Current, null, cancellationToken).ConfigureAwait(false);
                 return AccountAuthLifecycleResult.RecoveryRequired(null);
             }
-            var known = await TransitionAsync(pending.Current, SupabaseAnonymousSessionState.Known, payload.Subject, EncodeRefresh(payload.RefreshToken), cancellationToken).ConfigureAwait(false);
-            if (known.Cancelled)
-                return AccountAuthLifecycleResult.Cancelled();
+            var known = await PersistCredentialAsync(pending.Current, payload).ConfigureAwait(false);
             if (!known.Applied || !ValidSnapshot(known.Current))
                 return AccountAuthLifecycleResult.RecoveryRequired(null);
             return Authenticated(known.Current!, payload);
         }
 
-        private async Task<AccountAuthLifecycleResult> BeginRefreshAsync(SupabaseAnonymousSessionSnapshot current, SupabaseAnonymousSessionState notSentState, CancellationToken cancellationToken, CancellationToken rotationToken)
+        private async Task<AccountAuthLifecycleResult> BeginRefreshAsync(SupabaseAnonymousSessionSnapshot current, SupabaseAnonymousSessionState notSentState, CancellationToken cancellationToken)
         {
             var subject = current.Public!.Subject;
             var refresh = DecodeRefresh(current.CopySecret());
@@ -196,10 +215,10 @@ namespace GamePlatform.Transport.Http.Supabase
                 return AccountAuthLifecycleResult.Cancelled();
             if (!pending.Applied || pending.Current == null)
                 return AccountAuthLifecycleResult.RecoveryRequired(Principal(subject));
-            return await RefreshPendingAsync(pending.Current, subject, refresh, notSentState, cancellationToken, rotationToken).ConfigureAwait(false);
+            return await RefreshPendingAsync(pending.Current, subject, refresh, notSentState, cancellationToken).ConfigureAwait(false);
         }
 
-        private async Task<AccountAuthLifecycleResult> RefreshPendingAsync(SupabaseAnonymousSessionSnapshot pending, string subject, string refresh, SupabaseAnonymousSessionState notSentState, CancellationToken cancellationToken, CancellationToken rotationToken)
+        private async Task<AccountAuthLifecycleResult> RefreshPendingAsync(SupabaseAnonymousSessionSnapshot pending, string subject, string refresh, SupabaseAnonymousSessionState notSentState, CancellationToken cancellationToken)
         {
             var result = await SendAsync("token?grant_type=refresh_token", RefreshBody(refresh), cancellationToken).ConfigureAwait(false);
             if (result.Cancelled)
@@ -216,9 +235,7 @@ namespace GamePlatform.Transport.Http.Supabase
                 await MarkRecoveryRequiredAsync(pending, subject, cancellationToken).ConfigureAwait(false);
                 return AccountAuthLifecycleResult.RecoveryRequired(Principal(subject));
             }
-            var known = await TransitionAsync(pending, SupabaseAnonymousSessionState.Known, subject, EncodeRefresh(payload.RefreshToken), rotationToken).ConfigureAwait(false);
-            if (known.Cancelled)
-                return AccountAuthLifecycleResult.Cancelled();
+            var known = await PersistCredentialAsync(pending, payload).ConfigureAwait(false);
             return known.Applied && ValidSnapshot(known.Current) ? Authenticated(known.Current!, payload) : AccountAuthLifecycleResult.RecoveryRequired(Principal(subject));
         }
 
@@ -237,19 +254,54 @@ namespace GamePlatform.Transport.Http.Supabase
             try
             {
                 var result = await store.CompareExchangeAsync(configuration.SessionStorageKey, expected, new SupabaseAnonymousSessionTransition(state, subject), secret, cancellationToken).ConfigureAwait(false);
+                if (!result.Applied)
+                    Log("auth.store.conflict", null, null, null);
                 return result.Applied && !ValidSnapshot(result.Current)
                     ? new TransitionResult(false, result.Current, false)
                     : new TransitionResult(result.Applied, result.Current, false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return new TransitionResult(false, null, true); }
-            catch { return new TransitionResult(false, null, false); }
+            catch (Exception error)
+            {
+                Log("auth.store.failed", null, null, error);
+                return new TransitionResult(false, null, false);
+            }
         }
+
+        /// <summary>
+        /// Stores a credential the server just issued. The previous one may already be useless, so caller cancellation
+        /// does not apply; only a store that never answers ends the wait.
+        /// </summary>
+        private async Task<TransitionResult> PersistCredentialAsync(SupabaseAnonymousSessionSnapshot pending, AuthPayload payload)
+        {
+            using var bounded = new CancellationTokenSource(configuration.RecoveryTimeout);
+            var write = TransitionAsync(pending, SupabaseAnonymousSessionState.Known, payload.Subject, EncodeRefresh(payload.RefreshToken), bounded.Token);
+            if (await Task.WhenAny(write, Task.Delay(Timeout.Infinite, bounded.Token)).ConfigureAwait(false) == write)
+                return await write.ConfigureAwait(false);
+            Log("auth.store.failed", null, RemoteFailureKind.OutcomeUncertain, null);
+            return new TransitionResult(false, null, false);
+        }
+
+        private void Log(string eventName, int? statusCode, RemoteFailureKind? kind, Exception? error) =>
+            log.Write(AppLogLevel.Warning, eventName, new Dictionary<string, object?>
+            {
+                ["statusCode"] = statusCode,
+                ["errorCode"] = kind.HasValue ? (int)kind.Value : (int?)null,
+                ["exceptionType"] = error?.GetType()
+            });
+
         private async Task MarkRecoveryRequiredAsync(SupabaseAnonymousSessionSnapshot expected, string? subject, CancellationToken token) => await TransitionAsync(expected, SupabaseAnonymousSessionState.RecoveryRequired, subject, expected.CopySecret(), token).ConfigureAwait(false);
         private static bool ValidSnapshot(SupabaseAnonymousSessionSnapshot? value) => value != null && value.Exists && value.Public != null && value.Public.Version > 0 && value.Public.Version < long.MaxValue;
         private AccountPrincipalDescriptor? Principal(string? subject) => subject == null ? null : new AccountPrincipalDescriptor(configuration.BackendNamespace, configuration.PrincipalIssuer, subject);
 
+        /// <summary>
+        /// Honours cancellation until the request is sent. After that the server may already have issued a new credential,
+        /// so a cancelled caller still waits a short grace period for the answer.
+        /// </summary>
         private async Task<SendResult> SendAsync(string path, string json, CancellationToken cancellationToken)
         {
+            if (cancellationToken.IsCancellationRequested)
+                return SendResult.CancelledResult();
             var bytes = Encoding.UTF8.GetBytes(json);
             var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -257,14 +309,29 @@ namespace GamePlatform.Transport.Http.Supabase
                 ["Accept"] = JsonMediaType,
                 ["Content-Type"] = JsonMediaType
             };
+            var grace = configuration.RecoveryTimeout < CancelledResponseGrace ? configuration.RecoveryTimeout : CancelledResponseGrace;
+            using var bounded = new CancellationTokenSource(configuration.RecoveryTimeout);
+            using var cancelled = cancellationToken.Register(() => bounded.CancelAfter(grace));
             try
             {
-                var response = await executor.SendAsync(new HttpRequestData("POST", configuration.Resolve(path).AbsoluteUri, headers, bytes), cancellationToken).ConfigureAwait(false);
+                var response = await executor.SendAsync(new HttpRequestData("POST", configuration.Resolve(path).AbsoluteUri, headers, bytes), bounded.Token).ConfigureAwait(false);
+                if (!IsSuccess(response))
+                    Log("auth.request.rejected", response.StatusCode, null, null);
                 return SendResult.ResponseResult(response);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return SendResult.CancelledResult(); }
-            catch (HttpExecutionException error) { return SendResult.Failed(error.Certainty); }
-            catch { return SendResult.Failed(HttpDeliveryCertainty.Uncertain); }
+            catch (OperationCanceledException error) when (bounded.IsCancellationRequested)
+            {
+                // The pending marker stays as it is, so recovery can retry whether the caller or the time limit ended the wait.
+                if (!cancellationToken.IsCancellationRequested)
+                    Log("auth.request.failed", null, RemoteFailureKind.OutcomeUncertain, error);
+                return SendResult.CancelledResult();
+            }
+            catch (Exception error)
+            {
+                var certainty = (error as HttpExecutionException)?.Certainty ?? HttpDeliveryCertainty.Uncertain;
+                Log("auth.request.failed", null, certainty == HttpDeliveryCertainty.NotSent ? RemoteFailureKind.NotSent : RemoteFailureKind.OutcomeUncertain, error);
+                return SendResult.Failed(certainty);
+            }
         }
 
         private bool TryDecode(HttpResponseData response, out AuthPayload payload)
@@ -278,7 +345,11 @@ namespace GamePlatform.Transport.Http.Supabase
             {
                 return AuthPayload.TryDecode(response.CopyBody(), clock.GetUnixMilliseconds(), out payload);
             }
-            catch { return false; }
+            catch (Exception error)
+            {
+                Log("auth.response.invalid", response.StatusCode, RemoteFailureKind.Protocol, error);
+                return false;
+            }
         }
 
         private static bool IsSuccess(HttpResponseData response) => response.StatusCode == 200 || response.StatusCode == 201;
@@ -393,19 +464,22 @@ namespace GamePlatform.Transport.Http.Supabase
                     throw new InvalidOperationException("The Supabase Auth session requires recovery.");
                 var result = await owner.SendAsync("token?grant_type=refresh_token", RefreshBody(refresh), cancellationToken).ConfigureAwait(false);
                 if (result.Cancelled)
-                    throw new OperationCanceledException(cancellationToken);
+                    throw cancellationToken.IsCancellationRequested ? new OperationCanceledException(cancellationToken)
+                        : (Exception)new InvalidOperationException("The Supabase Auth session requires recovery.");
                 if (result.Certainty == HttpDeliveryCertainty.NotSent)
                 {
                     var restored = await owner.TransitionAsync(pending.Current, SupabaseAnonymousSessionState.Known, subject, EncodeRefresh(refresh), cancellationToken).ConfigureAwait(false);
                     if (restored.Cancelled)
                         throw new OperationCanceledException(cancellationToken);
-                    if (!restored.Applied)
+                    if (!restored.Applied || !ValidSnapshot(restored.Current))
                         throw new InvalidOperationException("The Supabase Auth session requires recovery.");
+                    // The restore advanced the stored version; without it every later refresh loses its compare-exchange.
+                    record = restored.Current!;
                     throw new InvalidOperationException("The Supabase Auth session is temporarily unavailable.");
                 }
                 if (result.Response == null || !IsSuccess(result.Response) || !owner.TryDecode(result.Response, out var next) || !string.Equals(next.Subject, subject, StringComparison.Ordinal))
                     throw new InvalidOperationException("The Supabase Auth session requires recovery or is temporarily unavailable.");
-                var known = await owner.TransitionAsync(pending.Current, SupabaseAnonymousSessionState.Known, subject, EncodeRefresh(next.RefreshToken), cancellationToken).ConfigureAwait(false);
+                var known = await owner.PersistCredentialAsync(pending.Current, next).ConfigureAwait(false);
                 if (!known.Applied || !ValidSnapshot(known.Current))
                     throw new InvalidOperationException("The Supabase Auth session requires recovery.");
                 record = known.Current!;

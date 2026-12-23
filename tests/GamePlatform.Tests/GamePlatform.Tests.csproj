@@ -32,6 +32,14 @@
     <None Include="Sqlite/Native/win-x64/gilzoide-sqlite-net.dll" Link="gilzoide-sqlite-net.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <None Include="Sqlite/Native/macos/libgilzoide-sqlite-net.dylib" Link="libgilzoide-sqlite-net.dylib" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux')) And '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64'">
+    <None Include="Sqlite/Native/linux-x64/libgilzoide-sqlite-net.so" Link="libgilzoide-sqlite-net.so" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

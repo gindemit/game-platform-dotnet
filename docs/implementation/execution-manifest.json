@@ -1446,7 +1446,7 @@
     {
       "feature": "Quests",
       "sdk_task": "CL-109",
-      "sdk_status": "stubbed",
+      "sdk_status": "unverified",
       "sdk_evidence": []
     },
     {
@@ -1458,31 +1458,31 @@
     {
       "feature": "Store",
       "sdk_task": "CL-111",
-      "sdk_status": "stubbed",
+      "sdk_status": "unverified",
       "sdk_evidence": []
     },
     {
       "feature": "Purchases",
       "sdk_task": "CL-112",
-      "sdk_status": "stubbed",
+      "sdk_status": "unverified",
       "sdk_evidence": []
     },
     {
       "feature": "Leaderboards",
       "sdk_task": "CL-113",
-      "sdk_status": "stubbed",
+      "sdk_status": "unverified",
       "sdk_evidence": []
     },
     {
       "feature": "Teams",
       "sdk_task": "CL-114",
-      "sdk_status": "stubbed",
+      "sdk_status": "unverified",
       "sdk_evidence": []
     },
     {
       "feature": "RemoteConfig",
       "sdk_task": "CL-115",
-      "sdk_status": "stubbed",
+      "sdk_status": "unverified",
       "sdk_evidence": []
     },
     {

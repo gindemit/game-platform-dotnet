@@ -8,6 +8,7 @@ using GamePlatform.Core;
 using GamePlatform.Features.Friends;
 using GamePlatform.Serialization.MessagePack;
 using GamePlatform.Transport.Abstractions;
+using GamePlatform.Transport.Http.Internal;
 using GamePlatform.Wire.Contracts;
 using W = GamePlatform.Wire.Contracts.Friends;
 
@@ -18,26 +19,22 @@ namespace GamePlatform.Transport.Http
     {
         private readonly AppId appId;
         private readonly PlatformUserId accountId;
-        private readonly BackendHttpConfiguration configuration;
-        private readonly IHttpExecutor executor;
-        private readonly IAuthSession auth;
-        private readonly AuthRefreshCoordinator refresh;
+        private readonly FeatureHttpClient http;
         private readonly FriendsMessagePackCodec codec = new FriendsMessagePackCodec();
-        private readonly MessagePackWireCodec errors = new MessagePackWireCodec();
 
         public FriendsHttpProvider(AppId appId, PlatformUserId accountId, BackendHttpConfiguration configuration,
             IHttpExecutor executor, IAuthSession auth, AuthRefreshCoordinator refresh)
+            : this(appId, accountId, new AuthenticatedHttpSender(configuration, executor, auth, refresh, accountId))
+        {
+        }
+
+        internal FriendsHttpProvider(AppId appId, PlatformUserId accountId, AuthenticatedHttpSender sender)
         {
             if (!appId.IsValid || !accountId.IsValid)
                 throw new ArgumentException("Valid authenticated app/account identities are required.");
             this.appId = appId;
             this.accountId = accountId;
-            this.configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
-            this.executor = executor ?? throw new ArgumentNullException(nameof(executor));
-            this.auth = auth ?? throw new ArgumentNullException(nameof(auth));
-            this.refresh = refresh ?? throw new ArgumentNullException(nameof(refresh));
-            if (string.IsNullOrWhiteSpace(auth.SessionKey) || auth.SessionKey.Length > 256)
-                throw new ArgumentException("Invalid auth session key.", nameof(auth));
+            http = new FeatureHttpClient(appId, sender);
         }
 
         public Task<RemoteResult<FriendsResponse>> QueryAsync(FriendsQuery query, CancellationToken cancellationToken)
@@ -58,130 +55,48 @@ namespace GamePlatform.Transport.Http
         public byte[] EncodeCommand(FriendsCommand command) => stateCodec.EncodeCommand(command);
         public FriendsCommand DecodeCommand(byte[] bytes) => stateCodec.DecodeCommand(bytes);
 
-        private async Task<RemoteResult<FriendsResponse>> SendAsync(string route, byte[] body, Guid? operationId, string? view, CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            AccessTokenSnapshot token;
-            try
+        private Task<RemoteResult<FriendsResponse>> SendAsync(string route, byte[] body, Guid? operationId, string? view, CancellationToken cancellationToken) =>
+            http.PostAsync("/friends/" + route, body, operationId.HasValue, bytes =>
             {
-                token = await auth.GetAsync(cancellationToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return Failure(RemoteFailureKind.Cancelled); }
-            catch { return Failure(RemoteFailureKind.Authentication); }
-            var attempt = await SendOnceAsync(route, body, token, operationId.HasValue, cancellationToken).ConfigureAwait(false);
-            if (attempt.Failure.HasValue)
-                return RemoteResult<FriendsResponse>.Failed(attempt.Failure.Value);
-            if (attempt.Response!.StatusCode == 401)
-            {
-                try
-                {
-                    token = await refresh.RefreshAsync(auth, accountId, token.Generation, cancellationToken).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return Failure(RemoteFailureKind.Cancelled); }
-                catch { return Failure(RemoteFailureKind.Authentication, 401); }
-                attempt = await SendOnceAsync(route, body, token, operationId.HasValue, cancellationToken).ConfigureAwait(false);
-                if (attempt.Failure.HasValue)
-                    return RemoteResult<FriendsResponse>.Failed(attempt.Failure.Value);
-            }
-            var response = attempt.Response!;
-            if (response.StatusCode != 200)
-                throw DecodeFailure(response);
-            if (!ValidResponse(response))
-                return Failure(RemoteFailureKind.Protocol, response.StatusCode);
-            try
-            {
-                var value = DecodeResponse(response.CopyBody());
-                if (value.AppId != appId.Value || value.AccountId != accountId.Value || value.OperationId != operationId ||
-                    value.View != view)
-                    return Failure(RemoteFailureKind.Protocol, response.StatusCode);
-                return RemoteResult<FriendsResponse>.Success(value);
-            }
-            catch { return Failure(RemoteFailureKind.Protocol, response.StatusCode); }
-        }
+                var value = DecodeResponse(bytes);
+                if (value.AppId != appId.Value || value.AccountId != accountId.Value || value.OperationId != operationId || value.View != view)
+                    throw new ArgumentException("Response friends context mismatch.");
+                return value;
+            }, Reject, cancellationToken);
 
-        private async Task<Attempt> SendOnceAsync(string route, byte[] body, AccessTokenSnapshot token, bool mutation, CancellationToken cancellationToken)
+        private FriendsOperationException Reject(HttpResponseData response)
         {
-            var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["Authorization"] = "Bearer " + token.Value,
-                ["Accept"] = PrivateSyncHttpProvider.MessagePackMediaType,
-                ["Content-Type"] = PrivateSyncHttpProvider.MessagePackMediaType
-            };
-            try
-            {
-                var response = await executor.SendAsync(new HttpRequestData("POST", configuration.Resolve("v1/apps/" + appId + "/friends/" + route).AbsoluteUri, headers, body), cancellationToken).ConfigureAwait(false);
-                return new Attempt(response);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                return new Attempt(new RemoteFailure(mutation ? RemoteFailureKind.OutcomeUncertain : RemoteFailureKind.Cancelled));
-            }
-            catch (HttpExecutionException error)
-            {
-                return new Attempt(new RemoteFailure(error.Certainty == HttpDeliveryCertainty.NotSent ? RemoteFailureKind.NotSent : mutation ? RemoteFailureKind.OutcomeUncertain : RemoteFailureKind.Dependency));
-            }
-            catch { return new Attempt(new RemoteFailure(mutation ? RemoteFailureKind.OutcomeUncertain : RemoteFailureKind.Dependency)); }
-        }
-
-        private bool ValidResponse(HttpResponseData response) => response.BodyLength > 0 && response.BodyLength <= configuration.MaximumResponseBytes &&
-            response.TryGetHeader("Content-Type", out var media) && string.Equals(media, PrivateSyncHttpProvider.MessagePackMediaType, StringComparison.OrdinalIgnoreCase) &&
-            (!response.TryGetHeader("Content-Encoding", out var encoding) || string.Equals(encoding, "identity", StringComparison.OrdinalIgnoreCase)) &&
-            response.TryGetHeader("X-Correlation-Id", out var correlation) && correlation.Length > 0 && correlation.Length <= 128;
-
-        private FriendsOperationException DecodeFailure(HttpResponseData response)
-        {
-            if (!ValidResponse(response))
-                return new FriendsOperationException(new RemoteFailure(RemoteFailureKind.Protocol, response.StatusCode), "friends.protocol");
-            var kind = response.StatusCode == 401 ? RemoteFailureKind.Authentication : response.StatusCode == 403 ? RemoteFailureKind.Authorization :
-                response.StatusCode == 409 ? RemoteFailureKind.Conflict : response.StatusCode == 429 ? RemoteFailureKind.RateLimited :
-                response.StatusCode == 404 ? RemoteFailureKind.Unavailable : response.StatusCode >= 500 ? RemoteFailureKind.Dependency : RemoteFailureKind.Validation;
-            TimeSpan? retry = null;
-            if (response.TryGetHeader("Retry-After", out var retryText) && int.TryParse(retryText, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds >= 0 && seconds <= 86400)
-                retry = TimeSpan.FromSeconds(seconds);
-            string code = "friends.unavailable";
-            Guid? retainedOperation = null;
+            var read = http.ReadFailure(response);
+            var error = read.Error;
+            if (error == null)
+                return new FriendsOperationException(read.Failure, "friends.protocol");
+            var details = error.Details;
             long? delay = null;
-            if (ValidResponse(response))
-            {
-                try
-                {
-                    var error = errors.Decode<ErrorResponse>(response.CopyBody());
-                    if (error.CorrelationId != response.Headers["X-Correlation-Id"])
-                        return new FriendsOperationException(new RemoteFailure(RemoteFailureKind.Protocol), "friends.protocol");
-                    code = error.Error.Code;
-                    var detail = error.Error.Details;
-                    if (!error.Error.Retryable && code.StartsWith("friends.", StringComparison.Ordinal) && code != "friends.identity_conflict" && code != "friends.operation_identity_conflict" &&
-                        (error.Error.Category == "validation" || error.Error.Category == "conflict" || error.Error.Category == "rate_limit") &&
-                        detail.IsPresent && detail.Value.TryGetValue("receiptRetained", out var retained) && retained.Kind == ErrorDetailKind.Boolean && retained.Boolean &&
-                        detail.Value.TryGetValue("operationId", out var operation) && operation.Kind == ErrorDetailKind.String &&
-                        Guid.TryParseExact(operation.Text, "D", out var id) && id != Guid.Empty && id.ToString("D")[14] == '7')
-                        retainedOperation = id;
-                    if (detail.IsPresent && detail.Value.TryGetValue("retryAfterMilliseconds", out var retryDetail) && retryDetail.Kind == ErrorDetailKind.Integer && retryDetail.Integer >= 0)
-                        delay = retryDetail.Integer;
-                    else if (error.Error.RetryAfterMilliseconds.IsPresent)
-                        delay = error.Error.RetryAfterMilliseconds.Value;
-                    if (delay.HasValue)
-                        retry = TimeSpan.FromMilliseconds(delay.Value);
-                }
-                catch { return new FriendsOperationException(new RemoteFailure(RemoteFailureKind.Protocol), "friends.protocol"); }
-            }
-            return new FriendsOperationException(new RemoteFailure(kind, response.StatusCode, retry), code, retainedOperation, delay);
+            if (details.IsPresent && details.Value.TryGetValue("retryAfterMilliseconds", out var retry) &&
+                retry.Kind == ErrorDetailKind.Integer && retry.Integer >= 0)
+                delay = retry.Integer;
+            else if (error.RetryAfterMilliseconds.IsPresent)
+                delay = error.RetryAfterMilliseconds.Value;
+            if (delay > (long)TimeSpan.MaxValue.TotalMilliseconds)
+                return new FriendsOperationException(new RemoteFailure(RemoteFailureKind.Protocol), "friends.protocol");
+            var retryAfter = delay.HasValue ? TimeSpan.FromMilliseconds(delay.Value) : read.Failure.RetryAfter;
+            return new FriendsOperationException(new RemoteFailure(read.Failure.Kind, read.Failure.StatusCode, retryAfter),
+                error.Code, RetainedOperation(error), delay);
         }
-        private static RemoteResult<FriendsResponse> Failure(RemoteFailureKind kind, int? status = null) => RemoteResult<FriendsResponse>.Failed(new RemoteFailure(kind, status));
-        private readonly struct Attempt
+
+        /// <summary>The operation the server says it finalized as a rejection, or null.</summary>
+        private static Guid? RetainedOperation(CommonError error)
         {
-            public Attempt(HttpResponseData response)
-            {
-                Response = response;
-                Failure = null;
-            }
-            public Attempt(RemoteFailure failure)
-            {
-                Response = null;
-                Failure = failure;
-            }
-            public HttpResponseData? Response { get; }
-            public RemoteFailure? Failure { get; }
+            var details = error.Details;
+            if (error.Retryable || !error.Code.StartsWith("friends.", StringComparison.Ordinal) ||
+                error.Code == "friends.identity_conflict" || error.Code == "friends.operation_identity_conflict" ||
+                (error.Category != "validation" && error.Category != "conflict" && error.Category != "rate_limit"))
+                return null;
+            if (!details.IsPresent || !details.Value.TryGetValue("receiptRetained", out var retained) ||
+                retained.Kind != ErrorDetailKind.Boolean || !retained.Boolean ||
+                !details.Value.TryGetValue("operationId", out var operation) || operation.Kind != ErrorDetailKind.String)
+                return null;
+            return Guid.TryParseExact(operation.Text, "D", out var id) && id != Guid.Empty && id.ToString("D")[14] == '7' ? id : (Guid?)null;
         }
     }
 }

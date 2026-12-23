@@ -31,8 +31,7 @@ validated by the injected codec, copied defensively and retained across local ed
 The feature adds no profile HTTP adapter, SQLite schema/migration, global active-account
 lookup, Unity dependency, response replay, local grant behavior or production codec.
 
-The existing parameterless `ProfilesFeature` remains the explicit unavailable legacy
-placeholder; hosts must construct the scoped service only after real account readiness.
+Hosts must construct the scoped service only after real account readiness.
 See `docs/implementation/evidence/CL-102/README.md` for the exact desktop SQLite and
 injected-remote evidence and remaining A07/INT-008 work.
 

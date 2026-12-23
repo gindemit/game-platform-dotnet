@@ -2,8 +2,7 @@
 
 The portable coordinator supports server-verified Google Play consumables and
 permanent non-consumable entitlements; it never treats client callbacks as value authority. Apple is
-unavailable until its real bridge and verifier exist. The legacy
-`PurchasesFeature` facade is not the coordinator.
+unavailable until its real bridge and verifier exist.
 
 The native purchase coordinator is a portable, explicitly invoked lifecycle. A
 host supplies an actual native bridge and authenticated protected-proof store;

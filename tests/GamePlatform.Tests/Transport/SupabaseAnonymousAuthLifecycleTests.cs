@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using GamePlatform.Core;
+using GamePlatform.Diagnostics.Abstractions;
 using GamePlatform.Features.Accounts;
 using GamePlatform.Transport.Abstractions;
 using GamePlatform.Transport.Http.Supabase;
@@ -671,7 +672,7 @@ namespace GamePlatform.Tests.Transport
         }
 
         [Fact]
-        public async Task StartupRefreshStillHonoursCancellationBeforeTheKnownWrite()
+        public async Task StartupRefreshPersistsTheRotatedCredentialWhenCancelledBeforeTheKnownWrite()
         {
             var store = await Known();
             using var cancelled = new CancellationTokenSource();
@@ -680,8 +681,111 @@ namespace GamePlatform.Tests.Transport
 
             var result = await P(new Scripted(Response("a2", "refresh2")), store).AuthenticateAsync(cancelled.Token);
 
+            Assert.True(cancelled.IsCancellationRequested);
+            Assert.Equal(AccountAuthLifecycleKind.Authenticated, result.Kind);
+            Assert.Equal(SupabaseAnonymousSessionState.Known, store.Current.Public!.State);
+            Assert.Equal("refresh2", RetainedSecret(store));
+        }
+
+        [Theory]
+        [InlineData("signup")]
+        [InlineData("startup")]
+        [InlineData("recover")]
+        [InlineData("session")]
+        public async Task CancellationBetweenSendAndResponseStillPersistsTheIssuedCredential(string path)
+        {
+            var store = path == "startup" ? await Known() : path == "recover"
+                ? await Forced(SupabaseAnonymousSessionState.RecoveryRequired, Subject.ToString("D"), "refresh1") : new Store();
+            var gate = new TaskCompletionSource<HttpResponseData>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var sent = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Func<CancellationToken, Task<HttpResponseData>> respond = t =>
+            {
+                sent.SetResult(true);
+                return gate.Task.WaitAsync(t);
+            };
+            using var cancelled = new CancellationTokenSource();
+            Task pending;
+            if (path == "session")
+            {
+                var provider = P(new Scripted(Response("a1", "refresh1", 1), respond), store);
+                Assert.True(await provider.AuthorizeFreshAsync(CancellationToken.None));
+                pending = (await provider.AuthenticateAsync(CancellationToken.None)).Session!.GetAsync(cancelled.Token);
+            }
+            else
+            {
+                var provider = P(new Scripted(respond), store);
+                if (path == "signup")
+                    Assert.True(await provider.AuthorizeFreshAsync(CancellationToken.None));
+                pending = path == "recover" ? provider.RecoverAsync(cancelled.Token) : provider.AuthenticateAsync(cancelled.Token);
+            }
+            await sent.Task;
+            cancelled.Cancel();
+            gate.SetResult(Response("a2", "refresh2"));
+
+            await pending;
+
+            Assert.Equal(SupabaseAnonymousSessionState.Known, store.Current.Public!.State);
+            Assert.Equal("refresh2", RetainedSecret(store));
+        }
+
+        [Fact]
+        public async Task StartupCancelledBeforeTheRequestSendsNothing()
+        {
+            var store = await Known();
+            using var cancelled = new CancellationTokenSource();
+            store.Cancellation = cancelled;
+            store.CancelAfterApplyOnCall = store.Calls + 1;
+            var executor = new Scripted(Response("a2", "refresh2"));
+
+            var result = await P(executor, store).AuthenticateAsync(cancelled.Token);
+
             Assert.Equal(AccountAuthLifecycleKind.Cancelled, result.Kind);
+            Assert.Empty(executor.Requests);
+            Assert.Equal("refresh1", RetainedSecret(store));
+        }
+
+        [Fact]
+        public async Task ServerThatNeverAnswersCannotHangStartup()
+        {
+            var store = await Known();
+            var hung = new Scripted(new TaskCompletionSource<HttpResponseData>().Task);
+            var provider = new SupabaseAnonymousAuthLifecycle(C(recoveryTimeout: TimeSpan.FromMilliseconds(50)), hung, store, new Clock());
+
+            var result = await provider.AuthenticateAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.Equal(AccountAuthLifecycleKind.RecoveryRequired, result.Kind);
             Assert.Equal(SupabaseAnonymousSessionState.RefreshPending, store.Current.Public!.State);
+            Assert.Equal("refresh1", RetainedSecret(store));
+        }
+
+        [Fact]
+        public async Task StoreThatNeverAnswersTheCredentialWriteCannotHangStartup()
+        {
+            var store = await Known();
+            store.HangOnCall = store.Calls + 2;
+            var provider = new SupabaseAnonymousAuthLifecycle(C(recoveryTimeout: TimeSpan.FromMilliseconds(50)),
+                new Scripted(Response("a2", "refresh2")), store, new Clock());
+
+            var result = await provider.AuthenticateAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.Equal(AccountAuthLifecycleKind.RecoveryRequired, result.Kind);
+            Assert.Null(result.Session);
+        }
+
+        [Fact]
+        public async Task FailuresAreLoggedByExceptionTypeOnly()
+        {
+            var store = await Known();
+            store.ThrowOnCall = store.Calls + 2;
+            var log = new RecordingLog();
+            var provider = new SupabaseAnonymousAuthLifecycle(C(),
+                new Scripted(new HttpExecutionException(HttpDeliveryCertainty.Uncertain, "https://project-ref.example.test")), store, new Clock(), log);
+
+            await provider.AuthenticateAsync(CancellationToken.None);
+
+            Assert.Equal(new[] { "auth.request.failed", "auth.store.failed" }, log.Records.ConvertAll(record => record.Name));
+            Assert.Equal(new[] { typeof(HttpExecutionException), typeof(InvalidOperationException) }, log.Records.ConvertAll(record => record.Fields["exceptionType"]));
+            Assert.All(log.Records, record => Assert.Null(record.Error));
         }
 
         [Fact]
@@ -723,6 +827,56 @@ namespace GamePlatform.Tests.Transport
             AssertOnlyRefreshRequests(executor, "refresh1");
         }
 
+        [Fact]
+        public async Task SignupPersistsTheNewAccountWhenCallerCancelsAfterTheResponse()
+        {
+            using var cancelled = new CancellationTokenSource();
+            var store = new Store { Cancellation = cancelled, CancelOnCall = 3 };
+            var provider = P(new Scripted(Response("a1", "refresh1")), store);
+            Assert.True(await provider.AuthorizeFreshAsync(CancellationToken.None));
+
+            var result = await provider.AuthenticateAsync(cancelled.Token);
+
+            Assert.True(cancelled.IsCancellationRequested);
+            Assert.Equal(AccountAuthLifecycleKind.Authenticated, result.Kind);
+            Assert.Equal(SupabaseAnonymousSessionState.Known, store.Current.Public!.State);
+            Assert.Equal("refresh1", RetainedSecret(store));
+        }
+
+        [Fact]
+        public async Task SessionRefreshPersistsTheRotatedSecretWhenCallerCancelsAfterTheResponse()
+        {
+            using var cancelled = new CancellationTokenSource();
+            var store = new Store { Cancellation = cancelled };
+            var provider = P(new Scripted(Response("a1", "refresh1", 1), Response("a2", "refresh2")), store);
+            Assert.True(await provider.AuthorizeFreshAsync(CancellationToken.None));
+            var session = (await provider.AuthenticateAsync(CancellationToken.None)).Session!;
+            store.CancelOnCall = store.Calls + 2;
+
+            var token = await session.GetAsync(cancelled.Token);
+
+            Assert.True(cancelled.IsCancellationRequested);
+            Assert.Equal("a2", token.Value);
+            Assert.Equal(SupabaseAnonymousSessionState.Known, store.Current.Public!.State);
+            Assert.Equal("refresh2", RetainedSecret(store));
+        }
+
+        [Fact]
+        public async Task SessionRefreshSucceedsAfterAnEarlierRefreshWasNotSent()
+        {
+            var store = new Store();
+            var provider = P(new Scripted(Response("a1", "refresh1", 1), new HttpExecutionException(HttpDeliveryCertainty.NotSent, "offline"),
+                Response("a2", "refresh2")), store);
+            Assert.True(await provider.AuthorizeFreshAsync(CancellationToken.None));
+            var session = (await provider.AuthenticateAsync(CancellationToken.None)).Session!;
+            await Assert.ThrowsAsync<InvalidOperationException>(() => session.GetAsync(CancellationToken.None));
+
+            var token = await session.GetAsync(CancellationToken.None);
+
+            Assert.Equal("a2", token.Value);
+            Assert.Equal("refresh2", RetainedSecret(store));
+        }
+
         static Dictionary<string, string> Json() => new Dictionary<string, string> { { "Content-Type", "application/json" } };
         static async Task<Store> Forced(SupabaseAnonymousSessionState state, string? subject, string refresh)
         {
@@ -744,19 +898,26 @@ namespace GamePlatform.Tests.Transport
             await p.AuthenticateAsync(CancellationToken.None);
             return s;
         }
+        sealed class RecordingLog : IAppLog
+        {
+            public readonly List<(string Name, IReadOnlyDictionary<string, object?> Fields, Exception? Error)> Records = new List<(string, IReadOnlyDictionary<string, object?>, Exception?)>();
+            public void Write(AppLogLevel level, string eventName, IReadOnlyDictionary<string, object?> fields, Exception? exception = null) => Records.Add((eventName, fields, exception));
+        }
         sealed class Clock : IUnixMillisecondClock
         {
             public long GetUnixMilliseconds() => 1000000;
         }
         sealed class Store : ISupabaseAnonymousSessionStore
         {
-            public bool Available = true, NullRead, RejectKnown, ReturnMaxOnSuccess, HonourCancellation, ThrowOnAvailable; public int RejectOnCall, ThrowOnCall, CancelOnCall, CancelAfterApplyOnCall, Calls; public CancellationTokenSource? Cancellation; public readonly List<SupabaseAnonymousSessionSnapshot> Writes = new List<SupabaseAnonymousSessionSnapshot>(); public SupabaseAnonymousSessionSnapshot Current = SupabaseAnonymousSessionSnapshot.Absent(); public bool IsAvailable => ThrowOnAvailable ? throw new InvalidOperationException("store failure") : Available; public Task<SupabaseAnonymousSessionSnapshot> ReadAsync(string k, CancellationToken t) => Task.FromResult(NullRead ? null! : Clone(Current)); public Task<SupabaseAnonymousSessionCompareExchangeResult> CompareExchangeAsync(string k, SupabaseAnonymousSessionSnapshot expected, SupabaseAnonymousSessionTransition next, byte[]? secret, CancellationToken t)
+            public bool Available = true, NullRead, RejectKnown, ReturnMaxOnSuccess, HonourCancellation, ThrowOnAvailable; public int RejectOnCall, ThrowOnCall, CancelOnCall, CancelAfterApplyOnCall, HangOnCall, Calls; public CancellationTokenSource? Cancellation; public readonly List<SupabaseAnonymousSessionSnapshot> Writes = new List<SupabaseAnonymousSessionSnapshot>(); public SupabaseAnonymousSessionSnapshot Current = SupabaseAnonymousSessionSnapshot.Absent(); public bool IsAvailable => ThrowOnAvailable ? throw new InvalidOperationException("store failure") : Available; public Task<SupabaseAnonymousSessionSnapshot> ReadAsync(string k, CancellationToken t) => Task.FromResult(NullRead ? null! : Clone(Current)); public Task<SupabaseAnonymousSessionCompareExchangeResult> CompareExchangeAsync(string k, SupabaseAnonymousSessionSnapshot expected, SupabaseAnonymousSessionTransition next, byte[]? secret, CancellationToken t)
             {
                 var call = Interlocked.Increment(ref Calls);
                 if (call == CancelOnCall)
                     Cancellation!.Cancel();
                 if ((call == CancelOnCall || HonourCancellation) && t.IsCancellationRequested)
                     return Task.FromCanceled<SupabaseAnonymousSessionCompareExchangeResult>(t);
+                if (call == HangOnCall)
+                    return new TaskCompletionSource<SupabaseAnonymousSessionCompareExchangeResult>().Task;
                 if (call == ThrowOnCall)
                     throw new InvalidOperationException("store failure");
                 var match = expected.Exists == Current.Exists && (!expected.Exists || (expected.Public!.Version == Current.Public!.Version && expected.Public.State == Current.Public.State));

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -14,32 +15,22 @@ namespace GamePlatform.Serialization.MessagePack
         {
             Diagnostic, ToWire, FromWire
         }
+
+        // Both caches are keyed by text from the compiled-in schemas and hold only successful lookups, so they are bounded.
+        // The framework's own regex cache keeps 15 patterns; the schemas use more and would evict each other.
+        private static readonly ConcurrentDictionary<string, Regex> Patterns = new ConcurrentDictionary<string, Regex>(StringComparer.Ordinal);
+        private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, SchemaTarget>> Targets =
+            new ConcurrentDictionary<string, ConcurrentDictionary<string, SchemaTarget>>(StringComparer.Ordinal);
+
         internal static V Validate(string reference, V value, Direction direction = Direction.Diagnostic)
         {
             return Reference(reference, "", value, direction);
         }
         private static V Reference(string reference, string file, V value, Direction direction)
         {
-            var split = reference.Split('#');
-            if (split[0].Length != 0)
-                file = split[0];
-            file = NormalizeFile(file);
-            if (!QualificationSchemas.Documents.TryGetValue(file, out var schema) || split.Length != 2 || !split[1].StartsWith("/$defs/", StringComparison.Ordinal))
-                Fail();
-            schema = QualificationSchemas.Documents[file];
-            foreach (var encodedPart in split[1].Substring(1).Split('/'))
-            {
-                var part = encodedPart.Replace("~1", "/").Replace("~0", "~");
-                if (schema.Kind == K.Array && int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index >= 0 && index < schema.Items.Count)
-                    schema = schema.Items[index];
-                else if (schema.Kind == K.Object && schema.Properties.TryGetValue(part, out var child))
-                    schema = child;
-                else
-                {
-                    Fail();
-                }
-            }
-            var primitive = file == "common.schema.json" ? split[1].Substring(7) : "";
+            var target = Resolve(reference, file);
+            file = target.File;
+            var primitive = target.Primitive;
             bool uuid = primitive == "uuid" || primitive == "uuidV7";
             bool wide = primitive == "signedInt64" || primitive == "nonNegativeInt64" || primitive == "positiveInt64";
             bool opaque = primitive == "opaqueToken";
@@ -62,14 +53,14 @@ namespace GamePlatform.Serialization.MessagePack
                     Fail();
                 value = V.String(value.IntegerValue.ToString(CultureInfo.InvariantCulture));
             }
-            if (file == "pull.schema.json" && split[1] == "/$defs/group")
+            if (file == "pull.schema.json" && target.Pointer == "/$defs/group")
             {
                 long bytes = direction == Direction.FromWire ? value.EncodedByteLength : direction == Direction.Diagnostic ? DiagnosticSize(value) : 0;
                 if (bytes > 65536)
                     Fail();
             }
-            value = Evaluate(schema!, file, value, direction);
-            if (file == "pull.schema.json" && split[1] == "/$defs/group" && direction == Direction.ToWire && QualificationMessagePackCodec.EncodedSize(value) > 65536)
+            value = Evaluate(target.Schema, file, value, direction);
+            if (file == "pull.schema.json" && target.Pointer == "/$defs/group" && direction == Direction.ToWire && QualificationMessagePackCodec.EncodedSize(value) > 65536)
                 Fail();
             if (direction == Direction.ToWire && uuid)
             {
@@ -88,6 +79,55 @@ namespace GamePlatform.Serialization.MessagePack
             }
             return value;
         }
+        private static SchemaTarget Resolve(string reference, string file)
+        {
+            if (Targets.TryGetValue(file, out var known) && known.TryGetValue(reference, out var target))
+                return target;
+            var origin = file;
+            var split = reference.Split('#');
+            if (split[0].Length != 0)
+                file = split[0];
+            file = NormalizeFile(file);
+            if (!QualificationSchemas.Documents.TryGetValue(file, out var schema) || split.Length != 2 || !split[1].StartsWith("/$defs/", StringComparison.Ordinal))
+                Fail();
+            schema = QualificationSchemas.Documents[file];
+            foreach (var encodedPart in split[1].Substring(1).Split('/'))
+            {
+                var part = encodedPart.Replace("~1", "/").Replace("~0", "~");
+                if (schema.Kind == K.Array && int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index >= 0 && index < schema.Items.Count)
+                    schema = schema.Items[index];
+                else if (schema.Kind == K.Object && schema.Properties.TryGetValue(part, out var child))
+                    schema = child;
+                else
+                {
+                    Fail();
+                }
+            }
+            target = new SchemaTarget(schema, file, split[1]);
+            Targets.GetOrAdd(origin, _ => new ConcurrentDictionary<string, SchemaTarget>(StringComparer.Ordinal)).TryAdd(reference, target);
+            return target;
+        }
+
+        private static Regex Pattern(string expression) => Patterns.GetOrAdd(expression, value =>
+            new Regex(value.EndsWith("$", StringComparison.Ordinal) ? value.Substring(0, value.Length - 1) + "\\z" : value,
+                RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)));
+
+        private sealed class SchemaTarget
+        {
+            public SchemaTarget(V schema, string file, string pointer)
+            {
+                Schema = schema;
+                File = file;
+                Pointer = pointer;
+                Primitive = file == "common.schema.json" ? pointer.Substring(7) : "";
+            }
+
+            public V Schema { get; }
+            public string File { get; }
+            public string Pointer { get; }
+            public string Primitive { get; }
+        }
+
         private static string NormalizeFile(string file)
         {
             const string v1 = "https://contracts.gindemit.invalid/v1/schemas/";
@@ -169,14 +209,8 @@ namespace GamePlatform.Serialization.MessagePack
                         i++;
                 Bound(s, "minLength", scalars, true);
                 Bound(s, "maxLength", scalars, false);
-                if (s.TryGetValue("pattern", out var pattern))
-                {
-                    string expression = pattern.StringValue;
-                    if (expression.EndsWith("$", StringComparison.Ordinal))
-                        expression = expression.Substring(0, expression.Length - 1) + "\\z";
-                    if (!Regex.IsMatch(text, expression, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)))
-                        Fail();
-                }
+                if (s.TryGetValue("pattern", out var pattern) && !Pattern(pattern.StringValue).IsMatch(text))
+                    Fail();
                 if (s.ContainsKey("x-maximumDecimal") || s.ContainsKey("x-minimumDecimal"))
                 {
                     if (!long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n))

@@ -621,7 +621,7 @@
     },
     {
       "id": "purchases",
-      "status": "native purchase coordinator implemented (server-verified Google Play consumables/permanent entitlements); Apple unavailable; legacy PurchasesFeature facade unavailable; host native bridge, device and provider acceptance separate",
+      "status": "native purchase coordinator implemented (server-verified Google Play consumables/permanent entitlements); Apple unavailable; host native bridge, device and provider acceptance separate",
       "statusPath": "docs/IMPLEMENTATION_STATUS.md",
       "sourcePaths": [
         "src/GamePlatform.Features/Purchases"

@@ -6,30 +6,30 @@ using GamePlatform.Backend.Contracts.Remote;
 using GamePlatform.Core;
 using GamePlatform.Features.Purchases;
 using GamePlatform.Transport.Abstractions;
+using GamePlatform.Transport.Http.Internal;
+
 namespace GamePlatform.Transport.Http
 {
     /// <summary>Account-bound native purchase transport. It never falls back to a synthetic provider.</summary>
     public sealed class NativePurchaseHttpProvider : INativePurchaseRemote
     {
         private readonly AppId appId;
-        private readonly PlatformUserId accountId;
-        private readonly BackendHttpConfiguration configuration;
-        private readonly IHttpExecutor executor;
-        private readonly IAuthSession auth;
-        private readonly AuthRefreshCoordinator refresh;
+        private readonly AuthenticatedHttpSender sender;
         private readonly NativePurchaseMessagePackCodec codec = new NativePurchaseMessagePackCodec();
         public NativePurchaseHttpProvider(AppId appId, PlatformUserId accountId, BackendHttpConfiguration configuration,
             IHttpExecutor executor, IAuthSession auth, AuthRefreshCoordinator refresh)
+            : this(appId, accountId, new AuthenticatedHttpSender(configuration, executor, auth, refresh, accountId))
+        {
+        }
+
+        internal NativePurchaseHttpProvider(AppId appId, PlatformUserId accountId, AuthenticatedHttpSender sender)
         {
             if (!appId.IsValid || !accountId.IsValid)
                 throw new ArgumentException("A valid app and account are required.");
             this.appId = appId;
-            this.accountId = accountId;
-            this.configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
-            this.executor = executor ?? throw new ArgumentNullException(nameof(executor));
-            this.auth = auth ?? throw new ArgumentNullException(nameof(auth));
-            this.refresh = refresh ?? throw new ArgumentNullException(nameof(refresh));
+            this.sender = sender ?? throw new ArgumentNullException(nameof(sender));
         }
+
         public async Task<IReadOnlyList<NativeProduct>> ProductsAsync(CancellationToken token) =>
             codec.Products(await PostAsync("products", codec.ProductsRequest(), token).ConfigureAwait(false));
         public async Task<NativeIntentState> CreateIntentAsync(Guid intentKey, string productId, int productVersion, CancellationToken token) =>
@@ -46,45 +46,22 @@ namespace GamePlatform.Transport.Http
         {
             if (body.Length > 65536)
                 throw new FormatException("Native request exceeds its bound.");
-            AccessTokenSnapshot access;
-            try
-            { access = await auth.GetAsync(token).ConfigureAwait(false); }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-            catch { throw new NativePurchaseRemoteException(401); }
-            var response = await SendAsync(route, body, access, token).ConfigureAwait(false);
-            if (response.StatusCode == 401)
+            var attempt = await sender.SendAsync("POST", "v1/apps/" + appId + "/store/native/" + route, body, false, token).ConfigureAwait(false);
+            if (attempt.Failure.HasValue)
             {
-                try
-                { access = await refresh.RefreshAsync(auth, accountId, access.Generation, token).ConfigureAwait(false); }
-                catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-                catch { throw new NativePurchaseRemoteException(401); }
-                response = await SendAsync(route, body, access, token).ConfigureAwait(false);
+                if (attempt.Failure.Value.Kind == RemoteFailureKind.Cancelled)
+                    throw new OperationCanceledException(token);
+                throw new NativePurchaseRemoteException(attempt.Failure.Value.Kind == RemoteFailureKind.Authentication ? 401 : 0);
             }
+            var response = attempt.Response!;
             if (response.StatusCode != 200 && response.StatusCode != 202)
                 throw new NativePurchaseRemoteException(response.StatusCode);
-            if (response.BodyLength <= 0 || response.BodyLength > 262144 || response.BodyLength > configuration.MaximumResponseBytes ||
-                !response.TryGetHeader("Content-Type", out var media) || !string.Equals(media, PrivateSyncHttpProvider.MessagePackMediaType, StringComparison.OrdinalIgnoreCase) ||
-                (response.TryGetHeader("Content-Encoding", out var encoding) && !string.Equals(encoding, "identity", StringComparison.OrdinalIgnoreCase)) ||
-                !response.TryGetHeader("X-Correlation-Id", out var correlation) || correlation.Length == 0 || correlation.Length > 128)
-                throw new FormatException("Invalid native purchase response.");
-            return response.CopyBody();
-        }
-        private Task<HttpResponseData> SendAsync(string route, byte[] body, AccessTokenSnapshot token, CancellationToken cancellationToken)
-        {
-            var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            if (!ProtocolResponse.IsValid(response, sender.Configuration.MaximumResponseBytes))
             {
-                ["Authorization"] = "Bearer " + token.Value,
-                ["Accept"] = PrivateSyncHttpProvider.MessagePackMediaType,
-                ["Content-Type"] = PrivateSyncHttpProvider.MessagePackMediaType
-            };
-            return SendBoundedAsync(new HttpRequestData("POST", configuration.Resolve("v1/apps/" + appId + "/store/native/" + route).AbsoluteUri, headers, body), cancellationToken);
-        }
-        private async Task<HttpResponseData> SendBoundedAsync(HttpRequestData request, CancellationToken token)
-        {
-            try
-            { return await executor.SendAsync(request, token).ConfigureAwait(false); }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-            catch { throw new NativePurchaseRemoteException(0); }
+                sender.LogInvalidResponse(response.StatusCode, null);
+                throw new FormatException("Invalid native purchase response.");
+            }
+            return response.CopyBody();
         }
     }
 }

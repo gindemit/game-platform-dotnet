@@ -20,9 +20,10 @@ operation/business-run retries idempotent, rejects changed immutable semantics,
 retains terminal rows, recovers expired lease scheduling separately, and reports
 clone/gap states without rotating or resequencing attempted work.
 
-Windows x64 native execution is covered by the CL-007 tests. The retained
-`UnavailableSqliteStore` remains a fail-closed compatibility stub and still
-throws; hosts use the explicit concrete composition. CL-015 supplies the
+`ICommandDeliveryStateReader` reports one command's delivery state, so hosts do
+not query `gp_outbox` themselves.
+
+Windows x64 native execution is covered by the CL-007 tests. CL-015 supplies the
 reviewed native inputs and metadata. Their canonical package import and bounded
 Unity Editor/IL2CPP/device qualification are recorded separately from portable
 component evidence; see `docs/IMPLEMENTATION_STATUS.md`.

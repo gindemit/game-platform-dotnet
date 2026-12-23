@@ -29,7 +29,7 @@ unknown union implementations and unreviewed top-level DTOs fail closed.
 qualified implementation. It adds no resolver, fallback or alternate encoding;
 the same unsupported values continue to fail closed.
 
-Bounds include 262144-byte bodies and fixed-capacity output buffering, strict
+Bounds include 262144-byte bodies and growable output buffering up to the same cap, strict
 local collection/string/binary limits, 32 container levels, 16384 decoded nodes,
 and 2097152 logical allocation units. Decoding reserves the raw tree plus output
 and intermediate normalization copies before normalization, including conservative
@@ -51,8 +51,7 @@ vectors, compact/full-width integer tokens, RFC UUID bytes, hostile UTF-8,
 duplicate keys, reference siblings, actual depth/node/allocation limits,
 extension boundaries and aggregate feed groups.
 
-`UnavailableMessagePackCodec` remains for callers explicitly selecting an
-unavailable capability. CL-015 packages this assembly and its exact runtime
+CL-015 packages this assembly and its exact runtime
 dependency closure with targeted preservation metadata. The production adapter
 was promoted only after the approved G2 corpus passed on Android ARM64 IL2CPP
 with high stripping. It is not a concrete HTTP executor, host registration or

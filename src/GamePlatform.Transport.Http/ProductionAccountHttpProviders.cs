@@ -3,6 +3,7 @@ using GamePlatform.Backend.Contracts.Remote;
 using GamePlatform.Core;
 using GamePlatform.Serialization.MessagePack;
 using GamePlatform.Transport.Abstractions;
+using GamePlatform.Transport.Http.Internal;
 
 namespace GamePlatform.Transport.Http
 {
@@ -14,11 +15,8 @@ namespace GamePlatform.Transport.Http
             AppId appId,
             PlatformUserId accountId,
             Guid installationId,
-            BackendHttpConfiguration configuration,
-            IHttpExecutor executor,
+            AuthenticatedHttpSender sender,
             MessagePackWireCodec codec,
-            IAuthSession auth,
-            AuthRefreshCoordinator refresh,
             StoreQuestCapability storeQuest)
         {
             if (!appId.IsValid)
@@ -27,21 +25,19 @@ namespace GamePlatform.Transport.Http
                 throw new ArgumentException("A valid account ID is required.", nameof(accountId));
             if (installationId == Guid.Empty)
                 throw new ArgumentException("A valid installation ID is required.", nameof(installationId));
-            PrivateSync = new PrivateSyncHttpProvider(appId, accountId, configuration, executor, new FriendsSupportingWireCodec(), auth, refresh);
-            Teams = new TeamsHttpProvider(appId, accountId, configuration, executor, auth, refresh);
-            Friends = new FriendsHttpProvider(appId, accountId, configuration, executor, auth, refresh);
-            Leaderboards = new LeaderboardsHttpProvider(appId, accountId, configuration, executor, auth, refresh);
-            PublicProfiles = new PublicProfileHttpProvider(appId, accountId, configuration, executor, auth, refresh);
-            Daily = new DailyHttpProvider(appId, accountId, configuration, executor, auth, refresh);
-            Quest = new QuestHttpProvider(appId, accountId, configuration, executor, auth, refresh);
-            Storefront = new StorefrontHttpProvider(appId, accountId, configuration, executor, auth, refresh);
-            NativePurchases = new NativePurchaseHttpProvider(appId, accountId, configuration, executor, auth, refresh);
-            CommandPush = new CommandPushHttpProvider(appId, accountId, configuration, executor, codec, auth, refresh, storeQuest);
-            CommandReceipts = new CommandReceiptHttpProvider(appId, accountId, installationId, configuration, executor, codec, auth, refresh,
-                BackendWireRepresentation.MessagePack, storeQuest);
-            CommandStreamRecovery = new CommandStreamRecoveryHttpProvider(appId, accountId, installationId,
-                configuration, executor, codec, auth, refresh);
-            RewardReceipts = new G3RewardReceiptHttpProvider(appId, accountId, configuration, executor, new G3RewardReceiptMessagePackCodec(), codec, auth, refresh);
+            PrivateSync = new PrivateSyncHttpProvider(appId, accountId, sender, new FriendsSupportingWireCodec());
+            Teams = new TeamsHttpProvider(appId, accountId, sender);
+            Friends = new FriendsHttpProvider(appId, accountId, sender);
+            Leaderboards = new LeaderboardsHttpProvider(appId, accountId, sender);
+            PublicProfiles = new PublicProfileHttpProvider(appId, accountId, sender);
+            Daily = new DailyHttpProvider(appId, accountId, sender);
+            Quest = new QuestHttpProvider(appId, accountId, sender);
+            Storefront = new StorefrontHttpProvider(appId, accountId, sender);
+            NativePurchases = new NativePurchaseHttpProvider(appId, accountId, sender);
+            CommandPush = new CommandPushHttpProvider(appId, accountId, sender, codec, storeQuest);
+            CommandReceipts = new CommandReceiptHttpProvider(appId, accountId, installationId, sender, codec, BackendWireRepresentation.MessagePack, storeQuest);
+            CommandStreamRecovery = new CommandStreamRecoveryHttpProvider(appId, accountId, installationId, sender, codec);
+            RewardReceipts = new G3RewardReceiptHttpProvider(appId, accountId, sender, new G3RewardReceiptMessagePackCodec(), codec);
         }
 
         public IPrivateSyncRemote PrivateSync { get; }

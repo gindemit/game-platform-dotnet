@@ -8,8 +8,6 @@ The selected friends scope includes the viewer and accepted peers, including
 zero scores, with bounded immutable cohort pages. It shares Friends' durable
 player binding and invalidation epoch; fresh reopened friends reads avoid HTTP.
 See [Friends evidence](../../../docs/work/friends-2026-10-11/EVIDENCE.md).
-The legacy `LeaderboardsFeature` facade stays
-unavailable and does not describe this narrow service's runtime acceptance.
 
 See [selected implementation instructions](../../../docs/work/leaderboards-2026-10-11/IMPLEMENTATION.md).
 Historical CL-113/A07/A12 and broad P4 acceptance remain separate; source tests

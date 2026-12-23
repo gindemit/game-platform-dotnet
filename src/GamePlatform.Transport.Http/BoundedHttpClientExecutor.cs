@@ -145,6 +145,7 @@ namespace GamePlatform.Transport.Http
                     (segments[5] == "inspect" || segments[5] == "recover")) ||
                 (segments.Length == 6 && segments[3] == "sync" && segments[4] == "receipts" && segments[5] == "lookup") ||
                 (segments.Length == 5 && segments[3] == "store" && segments[4] == "offers") ||
+                (segments.Length == 5 && segments[3] == "quests" && segments[4] == "list") ||
                 (segments.Length == 5 && segments[3] == "daily" && segments[4] == "status") ||
                 (segments.Length == 6 && segments[3] == "profiles" && segments[4] == "public" && segments[5] == "query") ||
                 (segments.Length == 6 && segments[3] == "store" && segments[4] == "native" &&

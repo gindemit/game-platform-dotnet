@@ -40,8 +40,15 @@ namespace GamePlatform.Sync.Pull
             this.receipts = receipts ?? throw new ArgumentNullException(nameof(receipts));
         }
 
+        /// <summary>
+        /// The cause of the latest <see cref="PrivateSyncResult.RemoteFailure"/>. Null when the latest call did not end
+        /// that way, or when the local bootstrap checkpoint rather than the remote was unusable.
+        /// </summary>
+        public RemoteFailure? LastFailure { get; private set; }
+
         public async Task<PrivateSyncResult> BootstrapAsync(GamePlatform.Core.ClientStreamId streamId, CancellationToken cancellationToken)
         {
+            LastFailure = null;
             var progress = await store.GetBootstrapProgressAsync(cancellationToken).ConfigureAwait(false);
             for (var restarted = false; ; restarted = true)
             {
@@ -49,7 +56,7 @@ namespace GamePlatform.Sync.Pull
                 {
                     var started = await remote.StartBootstrapAsync(streamId, cancellationToken).ConfigureAwait(false);
                     if (!started.IsSuccess)
-                        return PrivateSyncResult.RemoteFailure;
+                        return Failed(started.Failure);
                     await store.BeginBootstrapAsync(Boundary(started.Value!), cancellationToken).ConfigureAwait(false);
                     progress = await store.GetBootstrapProgressAsync(cancellationToken).ConfigureAwait(false);
                 }
@@ -71,7 +78,7 @@ namespace GamePlatform.Sync.Pull
                 var requestedPage = progress.CopyPageToken();
                 var page = await remote.GetBootstrapPageAsync(progress.CopySession(), requestedPage, 262_144, cancellationToken).ConfigureAwait(false);
                 if (!page.IsSuccess)
-                    return PrivateSyncResult.RemoteFailure;
+                    return Failed(page.Failure);
                 await store.StageBootstrapPageAsync(Staged(page.Value!, requestedPage), cancellationToken).ConfigureAwait(false);
                 if (!page.Value!.HasMore)
                     return PrivateSyncResult.BootstrapInstalled;
@@ -80,12 +87,14 @@ namespace GamePlatform.Sync.Pull
                     return PrivateSyncResult.RemoteFailure;
             }
         }
+
         public async Task<PrivateSyncResult> PullOnceAsync(CancellationToken cancellationToken)
         {
+            LastFailure = null;
             var checkpoint = await store.GetPullCheckpointAsync(cancellationToken).ConfigureAwait(false);
             var pulled = await remote.PullAsync(checkpoint.CopyCursor(), 262_144, cancellationToken).ConfigureAwait(false);
             if (!pulled.IsSuccess)
-                return PrivateSyncResult.RemoteFailure;
+                return Failed(pulled.Failure);
             if (pulled.Value!.ResetRequired)
             {
                 var result = await BootstrapAsync(checkpoint.StreamId, cancellationToken).ConfigureAwait(false);
@@ -94,6 +103,13 @@ namespace GamePlatform.Sync.Pull
             await store.ApplyPullPageAsync(Pulled(pulled.Value), cancellationToken).ConfigureAwait(false);
             return pulled.Value.HasMore ? PrivateSyncResult.PageApplied : PrivateSyncResult.BoundaryComplete;
         }
+
+        private PrivateSyncResult Failed(RemoteFailure failure)
+        {
+            LastFailure = failure;
+            return PrivateSyncResult.RemoteFailure;
+        }
+
         /// <remarks>
         /// An absent receipt licenses replay only while the server reports the staged boundary as finalized.
         /// </remarks>
@@ -113,7 +129,10 @@ namespace GamePlatform.Sync.Pull
                 if (!receipt.IsSuccess && receipt.Failure.Kind == RemoteFailureKind.Conflict)
                     throw new StorageException(StorageFailure.StreamRecoveryRequired, "The receipt lookup conflicts with a local command identity.");
                 if (!receipt.IsSuccess)
+                {
+                    LastFailure = receipt.Failure;
                     return BoundaryReconciliation.RemoteFailure;
+                }
                 if (!receipt.Value!.Found)
                 {
                     if (receipt.Value.ObservedFinalizedThrough != boundary)

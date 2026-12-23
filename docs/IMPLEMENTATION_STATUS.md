@@ -86,7 +86,7 @@ Actual native joined runtime5 is accepted at its scoped local boundary. Actual C
 The actual page reload was followed by visible owner replacement/restoration at
 generation3, not automatic restore-only dispatch. Actual Conflict,Committed
 confirms shipping retry; earlier timeout/noncollision attempts remain retained.
-The legacy RemoteConfig facade remains unavailable. Live/deployment, physical
+Live/deployment, physical
 devices and game integration remain held. Exact evidence and limits belong to
 the [service receipts](https://github.com/gindemit/game-platform-workspace/tree/main/docs/work/remote-config-service).
 
@@ -97,7 +97,7 @@ netstandard2.1 `GamePlatform.Configuration.Client` and explicit native/browser h
 adapters around the existing pure evaluator. It has no account, SQLite, Unity or game
 dependency in its portable assembly. Async selected-graph validation, durable cache,
 pin restoration, public emergency polling and owner-generation fencing are scoped to
-the optional lifecycle; the legacy RemoteConfig feature facade remains unavailable.
+the optional lifecycle.
 
 Independent client review passed 64 focused tests and seven additional lifecycle/race
 probes, and reproduced the exact optional DLLs using recorded Git/build-path inputs.
@@ -213,8 +213,7 @@ Generated-package, Unity, Android and hosted qualification remain separate.
 
 The account-bound `LeaderboardsService` implements authenticated immutable
 snapshots, bounded first-page stale caches, explicit country assignment and
-durable uncertain-command retry. The legacy `LeaderboardsFeature` facade remains
-unavailable; the subsequently selected Friends source is recorded above. Historical CL-113 and broad
+durable uncertain-command retry. Historical CL-113 and broad
 P4 acceptance are unchanged.
 
 Historical SDK 132 passed source tests and import checks, but independent hosted

@@ -4,6 +4,8 @@ Inventory revision: `91929801c07c28e40610e7e4f9a25a3e5661406a` (the CL-001 start
 
 ## Public signatures
 
+Removed from source on 2026-12-23, with no replacement: `FeatureStatus`, `IFeatureCapability`, `IBackendGateway`, `UnavailableFeature` and its sixteen subclasses, `UnavailableSyncCoordinator`, `UnavailableHttpTransport`, `UnavailableSqliteStore` and `UnavailableMessagePackCodec`. Their rows below describe the inventory revision only.
+
 Nullable annotations shown below are part of the C# source. All asynchronous members return `Task`; none of these M0 signatures establishes working I/O.
 
 | Assembly/type | Exact current public surface |

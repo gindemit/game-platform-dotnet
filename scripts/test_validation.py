@@ -84,26 +84,15 @@ class ValidationTests(unittest.TestCase):
         return root
 
     def arrange_implemented_accounts(self, root: Path, selected_tests: int = 1, report_path: str = "docs/implementation/evidence/CL-101/accounts.trx") -> None:
-        stubs = root / "src/GamePlatform.Features/FeatureStubs.cs"
-        source, removed = re.subn(
-            r'\bpublic\s+sealed\s+class\s+AccountsFeature\s*:\s*UnavailableFeature\s*'
-            r'\{\s*public\s+AccountsFeature\(\)\s*:\s*base\("accounts"\)\s*\{\s*\}\s*\}',
-            "", stubs.read_text(encoding="utf-8"), count=1)
-        self.assertEqual(1, removed, "The implemented-accounts fixture must remove exactly one unavailable stub.")
-        stubs.write_text(source, encoding="utf-8")
         implementation = root / "src/GamePlatform.Features/Accounts/AccountsFeature.cs"
         implementation.write_text(
-            "using System.Threading; using System.Threading.Tasks; using GamePlatform.Core; using GamePlatform.Features.Contracts; "
-            "namespace GamePlatform.Features { public sealed class AccountsFeature : IFeatureCapability { "
-            "public string FeatureId => \"accounts\"; public FeatureStatus Status => FeatureStatus.Implemented; "
-            "public Task<PlatformResult<string>> ExecuteUnavailableAsync(CancellationToken token) => "
-            "Task.FromResult(PlatformResult<string>.Success(\"ready\")); } }", encoding="utf-8")
+            "namespace GamePlatform.Features { public sealed class AccountsFeature { public bool Ready => true; } }", encoding="utf-8")
         behavior_test = root / "tests/GamePlatform.Tests/Features/AccountsFeatureTests.cs"
         behavior_test.parent.mkdir(parents=True, exist_ok=True)
         behavior_test.write_text(
-            "using GamePlatform.Features; using GamePlatform.Features.Contracts; using Xunit; "
+            "using GamePlatform.Features; using Xunit; "
             "public sealed class AccountsFeatureTests { [Fact] public void ReportsImplemented() => "
-            "Assert.Equal(FeatureStatus.Implemented, new AccountsFeature().Status); }", encoding="utf-8")
+            "Assert.True(new AccountsFeature().Ready); }", encoding="utf-8")
         raw_report = root / report_path
         raw_report.parent.mkdir(parents=True, exist_ok=True)
         raw_report.write_text(
@@ -132,6 +121,19 @@ class ValidationTests(unittest.TestCase):
         ledger = next(row for row in manifest["feature_ledger"] if row["feature"] == "Accounts")
         ledger.update({"sdk_status": "implemented", "sdk_evidence": [relative]})
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    def test_changed_or_unlisted_test_native_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.copy_repository(Path(tmp))
+            natives = root / "tests/GamePlatform.Tests/Sqlite/Native"
+            for relative in validate.TEST_NATIVES:
+                with (natives / relative).open("ab") as handle:
+                    handle.write(b"x")
+            (natives / "extra.so").write_bytes(b"x")
+            errors = validate.validate(root)
+            for relative in validate.TEST_NATIVES:
+                self.assertIn(f"test SQLite binary hash mismatch: {relative}", errors)
+            self.assertIn("test SQLite binaries differ: ['extra.so']", errors)
 
     def test_unknown_feature_status_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -162,11 +164,8 @@ class ValidationTests(unittest.TestCase):
             root = self.copy_repository(Path(tmp))
             self.arrange_implemented_accounts(root)
             implementation = root / "src/GamePlatform.Features/Accounts/AccountsFeature.cs"
-            implementation.unlink()
-            stubs = root / "src/GamePlatform.Features/FeatureStubs.cs"
-            text = stubs.read_text(encoding="utf-8").replace(
-                "namespace GamePlatform.Features\n{", 'namespace GamePlatform.Features\n{\n    public sealed class AccountsFeature : UnavailableFeature { public AccountsFeature() : base("accounts") { } }')
-            stubs.write_text(text, encoding="utf-8")
+            implementation.write_text(
+                "namespace GamePlatform.Features { public sealed class AccountsFeature : UnavailableFeature { } }", encoding="utf-8")
             self.assertTrue(any("derives from UnavailableFeature" in error for error in validate.validate(root)))
 
     def test_implemented_status_rejects_missing_report(self):

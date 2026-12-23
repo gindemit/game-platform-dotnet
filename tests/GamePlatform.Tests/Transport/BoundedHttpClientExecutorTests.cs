@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using GamePlatform.Backend.Contracts.Remote;
 using GamePlatform.Core;
+using GamePlatform.Features.Friends;
 using GamePlatform.Features.Teams;
 using GamePlatform.Features.Leaderboards;
 using GamePlatform.Features.Profiles;
@@ -79,6 +80,7 @@ namespace GamePlatform.Tests.Transport
         [InlineData("store/native/recovery")]
         [InlineData("store/offers")]
         [InlineData("daily/status")]
+        [InlineData("quests/list")]
         [InlineData("profiles/public/query")]
         public async Task SupportedPostRoutesReachBoundedHttpExecutor(string route)
         {
@@ -525,6 +527,51 @@ namespace GamePlatform.Tests.Transport
             await admitted.Task;
             cancellation.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        }
+
+        /// <summary>Every account provider must be admitted by the executor; a missing route surfaces as NotSent.</summary>
+        [Fact]
+        public async Task EveryProductionAccountProviderReachesTheNetworkThroughTheExecutor()
+        {
+            var paths = new List<string>();
+            var handler = new DelegateHandler((request, _) =>
+            {
+                paths.Add(request.RequestUri!.AbsolutePath);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new ByteArrayContent(Array.Empty<byte>()) });
+            });
+            using var client = new HttpClient(handler);
+            using var refresh = new AuthRefreshCoordinator();
+            var configuration = Configuration();
+            var account = new ProductionBackendHttpProviders(configuration, new BoundedHttpClientExecutor(client, configuration), new StaticAuth(), refresh)
+                .ForAccount(App, Account, Installation);
+            var operation = new OperationId(Guid.Parse("0199f9a0-0000-7000-8000-000000000001"));
+            var command = new RemoteCommand(operation, Stream, Installation, 1, "profile.patch", 1, 1, 1_789_555_200_000,
+                new MessagePackWireCodec().Encode(new ProfilePatchCommand(5, WireOptional<string>.Present("Ari"), default, default)), new byte[32]);
+            var calls = new Dictionary<string, Func<Task>>
+            {
+                [nameof(account.PrivateSync)] = () => account.PrivateSync.StartBootstrapAsync(Stream, CancellationToken.None),
+                [nameof(account.Teams)] = () => account.Teams.QueryAsync(new TeamsQuery("mine"), CancellationToken.None),
+                [nameof(account.Friends)] = () => account.Friends.QueryAsync(new FriendsQuery("mine"), CancellationToken.None),
+                [nameof(account.Leaderboards)] = () => account.Leaderboards.QueryAsync(new LeaderboardsQuery("players-monthly"), CancellationToken.None),
+                [nameof(account.PublicProfiles)] = () => account.PublicProfiles.QueryAsync(new PublicProfileQuery(operation.Value), CancellationToken.None),
+                [nameof(account.Daily)] = () => account.Daily.StatusAsync(CancellationToken.None),
+                [nameof(account.Quest)] = () => account.Quest.FetchAsync(CancellationToken.None),
+                [nameof(account.Storefront)] = () => account.Storefront.FetchAsync(CancellationToken.None),
+                [nameof(account.NativePurchases)] = () => account.NativePurchases.ProductsAsync(CancellationToken.None),
+                [nameof(account.CommandPush)] = () => account.CommandPush.SendAsync(command, CancellationToken.None),
+                [nameof(account.CommandReceipts)] = () => account.CommandReceipts.LookupAsync(command, CancellationToken.None),
+                [nameof(account.CommandStreamRecovery)] = () => account.CommandStreamRecovery.InspectAsync(Stream, CancellationToken.None),
+                [nameof(account.RewardReceipts)] = () => account.RewardReceipts.LookupAsync(operation, CancellationToken.None)
+            };
+            Assert.Equal(typeof(ProductionAccountHttpProviders).GetProperties().Select(value => value.Name).OrderBy(value => value, StringComparer.Ordinal),
+                calls.Keys.OrderBy(value => value, StringComparer.Ordinal));
+
+            foreach (var call in calls)
+            {
+                var before = paths.Count;
+                await Record.ExceptionAsync(call.Value);
+                Assert.True(paths.Count == before + 1, call.Key + " never reached the network.");
+            }
         }
 
         [Fact]

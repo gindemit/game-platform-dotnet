@@ -25,7 +25,7 @@ Every runtime package is deny-by-default in `architecture.json`. A later depende
 
 ## Current signature inventory and deltas
 
-The P1 source still contains compatibility-shaped `PlatformId`, `PlatformResult<T>`, `IFeatureCapability`, byte-only `IBackendGateway`, `IPlatformStore`, `IHttpExecutor`, `IWireCodec` and `ProtocolVersion`. Their exact declarations and all other public M0 surfaces are recorded in the current API inventory. These signatures are inventory, not accepted production implementations. CL-002 owns canonical IDs/results, CL-003 owns reviewed wire shapes, CL-005 owns semantic HTTP composition, CL-007/008 own storage sessions/admission, CL-011 owns snapshots, and CL-014 owns the additive diagnostics API above.
+The P1 source still contains compatibility-shaped `PlatformId`, `PlatformResult<T>`, `IPlatformStore`, `IHttpExecutor`, `IWireCodec` and `ProtocolVersion`. Their exact declarations and all other public M0 surfaces are recorded in the current API inventory. These signatures are inventory, not accepted production implementations. CL-002 owns canonical IDs/results, CL-003 owns reviewed wire shapes, CL-005 owns semantic HTTP composition, CL-007/008 own storage sessions/admission, CL-011 owns snapshots, and CL-014 owns the additive diagnostics API above.
 
 Compared with M0, the architecture allowlist adds only `Backend.Contracts -> Features.Contracts` and `Storage.Abstractions -> Features.Contracts`. No project currently consumes either permission. The validator now checks actual direct and transitive project references, deny-by-default direct/locked runtime packages, catalog/manifest status agreement and correlated implementation evidence.
 

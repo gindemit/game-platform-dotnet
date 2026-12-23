@@ -7,6 +7,7 @@ using GamePlatform.Core;
 using GamePlatform.Serialization.MessagePack;
 using GamePlatform.Transport.Abstractions;
 using GamePlatform.Transport.Http;
+using GamePlatform.Transport.Http.Internal;
 using GamePlatform.Wire.Contracts;
 
 namespace GamePlatform.Tests.Transport
@@ -97,7 +98,7 @@ namespace GamePlatform.Tests.Transport
             var upgradeResult = await Provider(new ScriptedExecutor(_ => Response(new PushResponse(Stream.Value, new IPushResult[] { upgrade }, 153, 1_789_555_201_000))))
                 .SendAsync(GameplayCommand(), CancellationToken.None);
             Assert.False(upgradeResult.IsSuccess);
-            Assert.Equal(RemoteFailureKind.Unavailable, upgradeResult.Failure.Kind);
+            Assert.Equal(RemoteFailureKind.UpgradeRequired, upgradeResult.Failure.Kind);
         }
 
         [Fact]
@@ -212,9 +213,10 @@ namespace GamePlatform.Tests.Transport
         {
             var refresh = new AuthRefreshCoordinator();
             ownedRefresh.Add(refresh);
-            return new CommandPushHttpProvider(App, Account,
+            var sender = new AuthenticatedHttpSender(
                 new BackendHttpConfiguration(new Uri("https://api.example.test/platform"), new BackendNamespace("test")),
-                executor, codec, new AuthSession(), refresh, new StoreQuestCapability(true));
+                executor, new AuthSession(), refresh, Account);
+            return new CommandPushHttpProvider(App, Account, sender, codec, new StoreQuestCapability(true));
         }
 
         private RemoteCommand PurchaseCommand(Guid key) => new RemoteCommand(Operation, Stream, Installation, 155, "store.offer.purchase", 1, 1, 1_789_555_200_000,

@@ -86,6 +86,7 @@ namespace GamePlatform.Diagnostics.Abstractions
                 case "queueDepth":
                 case "statusCode":
                 case "errorCode":
+                case "exceptionType":
                 case "retryable":
                 case "ok":
                 case "revision":
@@ -103,6 +104,9 @@ namespace GamePlatform.Diagnostics.Abstractions
             if (value == null || value is bool || value is byte || value is sbyte || value is short || value is ushort ||
                 value is int || value is uint || value is long || value is ulong || value is decimal)
                 return value;
+            // A type is code-defined; a string under the same name stays redacted.
+            if (value is Type type)
+                return type.Name;
             if (value is double d && !double.IsNaN(d) && !double.IsInfinity(d))
                 return d;
             if (value is float f && !float.IsNaN(f) && !float.IsInfinity(f))

@@ -24,6 +24,11 @@ FEATURES = {
     "remote-config", "inbox",
 }
 FEATURE_DIRS = {"reward-fulfillment": "RewardFulfillment", "remote-config": "RemoteConfig"}
+TEST_NATIVES = {
+    "win-x64/gilzoide-sqlite-net.dll": "e7e370938925dff66d9a4d50bfac6d18cc9505bd2f3f127a232b410491b46e3e",
+    "macos/libgilzoide-sqlite-net.dylib": "39489aa49e2ba5ae0619b0f9f9a1821da058fab95f173bf15399ee2210cfb3d4",
+    "linux-x64/libgilzoide-sqlite-net.so": "47df915720e96c67378b00b7872251772e1257c29292547c65da73cae339ad69",
+}
 FEATURE_STATUSES = {"stubbed", "planned", "implemented", "unverified", "blocked"}
 FEATURE_CLASSES = {
     feature: FEATURE_DIRS.get(feature, "".join(part.title() for part in feature.split("-"))) + "Feature"
@@ -296,6 +301,13 @@ def validate(root: Path) -> list[str]:
             elif sha256(contract) != expected: errors.append(f"Profiles contract hash mismatch: {relative}")
     except (OSError, KeyError, json.JSONDecodeError) as exc:
         errors.append(f"Profiles contract validation failed: {exc}")
+    natives = root / "tests/GamePlatform.Tests/Sqlite/Native"
+    found = {path.relative_to(natives).as_posix() for path in natives.rglob("*") if path.is_file()}
+    if found != set(TEST_NATIVES):
+        errors.append(f"test SQLite binaries differ: {sorted(found ^ set(TEST_NATIVES))}")
+    for relative in sorted(found & set(TEST_NATIVES)):
+        if sha256(natives / relative) != TEST_NATIVES[relative]:
+            errors.append(f"test SQLite binary hash mismatch: {relative}")
     return errors
 
 

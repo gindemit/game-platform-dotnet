@@ -71,6 +71,19 @@ public sealed class SafeAppLogTests
         Assert.True(record.HasException);
     }
 
+    [Theory]
+    [InlineData("exceptionType", true)]
+    [InlineData("unknown", false)]
+    public void OnlyARealTypeIsWrittenAndOnlyUnderItsOwnName(string name, bool written)
+    {
+        var sink = new CollectingSink();
+        var log = new SafeAppLog(sink, Context());
+        log.Write(AppLogLevel.Error, "Sync", "Failed", () => new Dictionary<string, object?> { [name] = typeof(InvalidOperationException) });
+        log.Write(AppLogLevel.Error, "Sync", "Failed", () => new Dictionary<string, object?> { [name] = "private-text" });
+        Assert.Equal(written ? "InvalidOperationException" : SafeAppLog.Redacted, sink.Records[0].Fields[name]);
+        Assert.Equal(SafeAppLog.Redacted, sink.Records[1].Fields[name]);
+    }
+
     [Fact]
     public void UnknownNumericSecretsAreDeniedByDefault()
     {

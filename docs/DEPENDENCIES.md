@@ -73,9 +73,16 @@ patch and original/compiled hashes are recorded beside the source. Real tests
 use the exact pinned Windows x64 native DLL
 `e7e370938925dff66d9a4d50bfac6d18cc9505bd2f3f127a232b410491b46e3e`.
 All three MIT notices are retained. This does not install a Unity package or
-complete Unity/device acceptance. CL-015 packaging now includes the reviewed
-Windows x86-64, macOS universal and Android ARM64 binaries, generated narrowed
+complete Unity/device acceptance. The CL-015 staging package covers the reviewed
+Windows x86-64, macOS universal and Android ARM64 binaries; the Git UPM payload
+ships only Windows x86-64 and Android ARM64. It includes generated narrowed
 Unity import metadata, all three SQLite notices, the exact 38-entry P/Invoke inventory
 and targeted linker metadata. Android ARM64 import, IL2CPP/high stripping, APK
 inspection and physical-device database/codec execution subsequently passed under
-INT-009. macOS native execution remains unrun. Do not install a duplicate UPM copy.
+INT-009. macOS native execution remains unrun.
+
+The tests also carry the macOS universal and Linux x64 binaries from the same
+upstream commit, so storage tests can run on those hosts. They are test inputs
+only: SHA-256 `39489aa49e2ba5ae0619b0f9f9a1821da058fab95f173bf15399ee2210cfb3d4`
+(macOS) and `47df915720e96c67378b00b7872251772e1257c29292547c65da73cae339ad69`
+(Linux). Do not install a duplicate UPM copy.

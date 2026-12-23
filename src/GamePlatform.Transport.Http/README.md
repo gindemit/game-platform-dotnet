@@ -28,10 +28,17 @@ permits a new operation identity.
 
 `BoundedHttpClientExecutor` is the portable `System.Net.Http` production executor
 for these frozen operations. It admits only the configured HTTPS authority and
-the provisioning, bootstrap, pull and receipt routes, accepts only the frozen
+the operation names listed in its route allowlist, accepts only the frozen
 MessagePack media type, bounds request/response bodies and response headers,
 rejects redirects and preserves caller cancellation plus delivery certainty.
 The caller owns its `HttpClient` and must disable automatic redirects.
+
+Every authenticated provider sends through the internal `AuthenticatedHttpSender`,
+which owns the token, headers, single 401 renewal and failure classification.
+Given an `IAppLog`, it and the Supabase lifecycle record each otherwise swallowed
+failure with a status code, error code, attempt and exception type only. URIs, tokens,
+account identifiers, bodies and exception messages (which can name the backend host)
+are never logged. Without one, nothing is logged.
 
 `ProductionBackendHttpProviders` is the explicit manual composition path. It
 uses `MessagePackWireCodec`, exposes provisioning before an account exists and
@@ -50,14 +57,16 @@ Gates: A02, A11, A12.
 `SupabaseAnonymousAuthLifecycle` is the deliberately bounded nonproduction
 CL-101 host adapter. It implements the consumer-owned account auth port but
 uses an injected versioned public-marker/secure-secret CAS store and neutral
-executor; it has no Unity reference, fallback file/PlayerPrefs storage, logging,
+executor; it has no Unity reference, fallback file/PlayerPrefs storage,
 JWT claim parsing or issuer/audience validation. An absent marker is recovery,
 not an implicit signup. A host must explicitly authorize the one-time
 `FreshAuthorized` marker after its own account-directory decision. Signup and
 refresh first CAS into pending fences; only a definitely not-sent request may
 CAS back, while uncertain/cancelled/failed work remains recoverable and cannot
 create a replacement identity. Access tokens are memory-only; rotated refresh
-secrets are CAS-persisted before session publication.
+secrets are CAS-persisted before session publication. Cancellation is honoured until
+the request is sent; a cancelled caller then waits up to three seconds for the answer,
+and a received credential is always written, bounded by `RecoveryTimeout`.
 
 For Unity, the functions executor remains rooted at
 `.../functions/v1/game-platform/`; Auth needs a second separately bounded

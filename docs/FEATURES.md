@@ -4,9 +4,9 @@
 and `stubbed` values retain their full historical scope, including the copy in a
 generated package. They do not inventory the scoped services added since that
 ledger was established. Accounts, Profiles, Catalog, Inventory, Wallet,
-Entitlements, RewardFulfillment and Progression remain `unverified` there; Quests,
-Achievements, Store, Purchases, Leaderboards, Teams, RemoteConfig and Inbox retain
-their original `stubbed` entries. No broad acceptance flag changes in this update.
+Entitlements, RewardFulfillment, Progression, Quests, Store, Purchases,
+Leaderboards, Teams and RemoteConfig are `unverified`: code exists, the original
+broad acceptance does not. Achievements and Inbox are `stubbed`: no code exists.
 
 ## Current scoped implementations — 2026-10-12
 
@@ -26,9 +26,9 @@ evidence above is unchanged.
 | [Teams](../src/GamePlatform.Features/Teams/README.md) | Authenticated account-bound discovery, membership, roles, invitations, requests, chat, moderation and help; durable caches and explicit uncertain-command retry. | Local generated-DLL, hosted DEV and selected physical Android acceptance are recorded for their dated payloads. Full CL-114/INT-014 and broad P4 acceptance remain separate. |
 | [Leaderboards](../src/GamePlatform.Features/Leaderboards/README.md) | Server-owned player/team periods, global/country snapshots, country assignment and friends standings. | Selected hosted/Android completion-to-score and offline/reconnect acceptance are recorded. Rankings grant no rewards; broader settlement and historical acceptance remain separate. |
 | [Friends](../src/GamePlatform.Features/Friends/README.md) | Core graph, requests, exact-code discovery, teammate suggestions, privacy/blocking, durable cache/journal and friends rankings. | Selected hosted DEV and physical Android acceptance are recorded. Gifts/private chat remain outside scope; Friends is additive to the original sixteen-feature ledger. |
-| [Purchases](../src/GamePlatform.Features/Purchases/README.md) | Portable `NativePurchaseCoordinator` for server-verified Google Play consumables and permanent entitlements, with production HTTP providers. Apple is unavailable. | The host must supply a real native bridge and protected-proof store. The legacy `PurchasesFeature` facade remains unavailable. Generated-package, Unity, device and end-to-end acceptance are tracked in [current status](IMPLEMENTATION_STATUS.md). Purchases means real-money provider verification, separate from the virtual Store intent. |
-| [RemoteConfig](implementation/remote-config/IMPLEMENTATION.md) | Optional `GamePlatform.Configuration` evaluator and `GamePlatform.Configuration.Client` lifecycle/cache ([client](implementation/remote-config/CLIENT.md)), locally reviewed and tested. | Excluded from the ordinary SDK UPM export. The legacy `RemoteConfigFeature` facade remains unavailable; live activation and game integration remain held. |
-| Achievements and Inbox | Unavailable legacy facades and documented requirements. | These modules still need production services and consumer integration. |
+| [Purchases](../src/GamePlatform.Features/Purchases/README.md) | Portable `NativePurchaseCoordinator` for server-verified Google Play consumables and permanent entitlements, with production HTTP providers. Apple is unavailable. | The host must supply a real native bridge and protected-proof store. Generated-package, Unity, device and end-to-end acceptance are tracked in [current status](IMPLEMENTATION_STATUS.md). Purchases means real-money provider verification, separate from the virtual Store intent. |
+| [RemoteConfig](implementation/remote-config/IMPLEMENTATION.md) | Optional `GamePlatform.Configuration` evaluator and `GamePlatform.Configuration.Client` lifecycle/cache ([client](implementation/remote-config/CLIENT.md)), locally reviewed and tested. | Excluded from the ordinary SDK UPM export. Live activation and game integration remain held. |
+| Achievements and Inbox | Documented requirements only. | These modules still need production services and consumer integration. |
 
 Teams' later [physical DEV receipt](https://github.com/gindemit/MrSquareUnity/blob/main/Docs/Implementation/DualEdition/2026-10-11-teams-device.md)
 supersedes its earlier pending physical result. [Friends qualification](https://github.com/gindemit/game-platform-workspace/blob/main/docs/FRIENDS-VALIDATION-2026-10-11.md)
@@ -41,4 +41,4 @@ Daily rewards use the scoped `DailyService` above; the server owns time,
 eligibility, cycle and claim uniqueness. An agreed reset/missed-day product policy
 and actual game presentation remain outside the SDK.
 
-Legacy parameterless feature facades stay fail-closed even where a scoped service exists; hosts must explicitly compose the scoped implementation and its real ports. No stub may authenticate, grant, acknowledge, mark Ready or simulate successful transactions. Module READMEs define each implemented boundary, exclusions and remaining evidence.
+Hosts must explicitly compose each scoped implementation and its real ports. No stub may authenticate, grant, acknowledge, mark Ready or simulate successful transactions. Module READMEs define each implemented boundary, exclusions and remaining evidence.

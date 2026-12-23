@@ -1,6 +1,6 @@
 # Wallet
 
-The legacy `WalletFeature` remains unavailable. `WalletService` is the bounded
+`WalletService` is the bounded
 CL-105 scoped coordinator for one captured backend/app/account/view/generation.
 It stores only server-confirmed signed-64 balances and distinctly labeled local
 spend intent state. Every public read or installed balance must match the exact

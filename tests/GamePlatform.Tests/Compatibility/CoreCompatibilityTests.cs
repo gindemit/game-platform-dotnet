@@ -24,6 +24,17 @@ public sealed class CoreCompatibilityTests
     }
 
     [Fact]
+    public void PlatformIdComparesOrdinally()
+    {
+        Assert.Equal(new PlatformId("Player-A"), new PlatformId("Player-A"));
+        Assert.NotEqual(new PlatformId("Player-A"), new PlatformId("player-a"));
+    }
+
+    [Fact]
+    public void ErrorCannotMasqueradeAsSuccess() =>
+        Assert.Throws<ArgumentException>(() => PlatformResult<string>.Error(PlatformFailure.None));
+
+    [Fact]
     public void IdBoundsAndDefaultRemainLegacyCompatible()
     {
         Assert.False(default(PlatformId).IsValid);

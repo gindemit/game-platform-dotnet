@@ -6,7 +6,7 @@ The SDK provides:
 
 - explicit account provisioning, bootstrap and recovery boundaries;
 - transactional SQLite projections, sequence allocation and immutable outbox storage;
-- ordered push/pull synchronization with retry, receipt and reset handling;
+- ordered push/pull synchronization with retry, backoff, receipt and reset handling;
 - bounded MessagePack and HTTP adapters with replaceable host transport;
 - portable progression, wallet, inventory, entitlement and reward-confirmation building blocks;
 - deterministic Git UPM packaging with reviewed managed/native dependencies.
@@ -32,9 +32,9 @@ Runtime libraries target `netstandard2.1` with C# 9 and use constructor injectio
 
 **P3 is complete at the approved local nonproduction scope; broader P4, production deployment and general package publication/distribution remain held.** This repository is public for source visibility and review, but it does not currently publish a stable NuGet or registry package.
 
-At the 2026-10-05 consumer snapshot (Unity `54fb156`), Unity requests `0.1.0-dev.119` and its package lock resolves `1e8a6510a8db5421c9f012c1b0940e92e505600b`. The earlier `cae1a21` account-scope qualification remains historical evidence, not the current consumer pin. The [current status](docs/IMPLEMENTATION_STATUS.md) and workspace [campaign checkpoint](https://github.com/gindemit/game-platform-workspace/blob/main/docs/work/campaign-2026-09-28/checkpoint.md) separate SDK source, generated package and actual consumer evidence; a newer delivery tag does not automatically repin or qualify Unity.
+Pocket Bloom pins a full commit of this repository; [current status](docs/IMPLEMENTATION_STATUS.md) names it and separates SDK source, generated package and consumer evidence. A newer delivery tag does not automatically repin or qualify Unity.
 
-The legacy parameterless feature facades remain fail-closed. Scoped services exist for Quests, Store, Purchases (native coordinator), Leaderboards, Teams, Friends, Daily and the optional RemoteConfig client (`GamePlatform.Configuration`/`.Client`); Achievements and Inbox have no service yet. `features.json` keeps its original `stubbed`/`unverified` ledger values; a scoped service is not broad feature acceptance. See the [feature catalog](docs/FEATURES.md), [architecture](docs/ARCHITECTURE.md) and backend [codebase reading guide](https://github.com/gindemit/game-platform-workspace/blob/main/docs/engineering/CODEBASE-READING-GUIDE.md).
+Scoped services exist for Accounts, Profiles, Quests, Store, Purchases (native coordinator), Leaderboards, Teams, Friends, Daily and the optional RemoteConfig client (`GamePlatform.Configuration`/`.Client`); Achievements and Inbox have no service yet. A scoped service is not broad feature acceptance: the original `features.json` ledger marks the ones it lists `unverified`. See the [feature catalog](docs/FEATURES.md), [architecture](docs/ARCHITECTURE.md) and backend [codebase reading guide](https://github.com/gindemit/game-platform-workspace/blob/main/docs/engineering/CODEBASE-READING-GUIDE.md).
 
 ## Repository layout
 

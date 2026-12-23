@@ -3,9 +3,7 @@
 `TeamsService` implements account-scoped online Teams queries and mutations with
 typed discovery, membership, roles, invitations, join requests, chat, moderation
 and help contracts. `ProductionAccountHttpProviders.Teams` composes the real
-authenticated MessagePack HTTP adapter. The historical `TeamsFeature` capability
-facade remains unavailable, matching the other legacy scaffold facades; callers
-use the explicitly constructed service.
+authenticated MessagePack HTTP adapter.
 
 The service captures backend/app/account/view/generation. A bounded SQLite cache
 retains one default first page per view and always labels reopened data stale.

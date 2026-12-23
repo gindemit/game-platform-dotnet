@@ -14,7 +14,7 @@ binding remain observable but cannot be declared delivered by this observer.
 The SQLite reader fails closed above 4096 retained Store commands; it does not
 evict unresolved commands. A separate retention policy is needed for larger histories.
 
-The legacy `StoreFeature` facade remains unavailable. The broader eligibility,
+The broader eligibility,
 pricing, atomic debit, fulfillment, receipt and feed-group acceptance (A06/A07)
 remains separate. See `StoreQuestServiceTests` for local source coverage; it does
 not establish generated-package, Unity, native or physical-device acceptance.

@@ -1,9 +1,11 @@
 using System;
 using GamePlatform.Backend.Contracts.Remote;
 using GamePlatform.Core;
+using GamePlatform.Diagnostics.Abstractions;
 using GamePlatform.Serialization.MessagePack;
 using GamePlatform.Storage.Abstractions.Outbox;
 using GamePlatform.Transport.Abstractions;
+using GamePlatform.Transport.Http.Internal;
 
 namespace GamePlatform.Transport.Http
 {
@@ -32,6 +34,20 @@ namespace GamePlatform.Transport.Http
             IAuthSession auth,
             AuthRefreshCoordinator refresh,
             StoreQuestCapability storeQuest)
+            : this(configuration, executor, auth, refresh, storeQuest, NullAppLog.Instance)
+        {
+        }
+
+        /// <summary>
+        /// Also reports each failed request to <paramref name="log"/>: status, failure kind and attempt number only.
+        /// </summary>
+        public ProductionBackendHttpProviders(
+            BackendHttpConfiguration configuration,
+            IHttpExecutor executor,
+            IAuthSession auth,
+            AuthRefreshCoordinator refresh,
+            StoreQuestCapability storeQuest,
+            IAppLog log)
         {
             this.storeQuest = storeQuest ?? throw new ArgumentNullException(nameof(storeQuest));
             CommandFingerprint = storeQuest.CreateFingerprint();
@@ -39,8 +55,9 @@ namespace GamePlatform.Transport.Http
             this.executor = executor ?? throw new ArgumentNullException(nameof(executor));
             this.auth = auth ?? throw new ArgumentNullException(nameof(auth));
             this.refresh = refresh ?? throw new ArgumentNullException(nameof(refresh));
+            this.log = log ?? throw new ArgumentNullException(nameof(log));
             codec = new MessagePackWireCodec();
-            Provisioning = new ProvisioningHttpProvider(configuration, executor, codec, auth, refresh);
+            Provisioning = new ProvisioningHttpProvider(new AuthenticatedHttpSender(configuration, executor, auth, refresh, null, log), codec, auth);
         }
 
         private readonly BackendHttpConfiguration configuration;
@@ -49,10 +66,12 @@ namespace GamePlatform.Transport.Http
         private readonly AuthRefreshCoordinator refresh;
         private readonly MessagePackWireCodec codec;
         private readonly StoreQuestCapability storeQuest;
+        private readonly IAppLog log;
         public IProvisioningRemote Provisioning { get; }
         public ICommandFingerprint CommandFingerprint { get; }
 
         public ProductionAccountHttpProviders ForAccount(AppId appId, PlatformUserId accountId, Guid installationId) =>
-            new ProductionAccountHttpProviders(appId, accountId, installationId, configuration, executor, codec, auth, refresh, storeQuest);
+            new ProductionAccountHttpProviders(appId, accountId, installationId,
+                new AuthenticatedHttpSender(configuration, executor, auth, refresh, accountId, log), codec, storeQuest);
     }
 }
