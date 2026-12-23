@@ -9,7 +9,8 @@ throws a bounded `InvalidConfigurationException` code. This includes canonical,
 strict-version, allocation, invalid JSON and 22 original guarded research cases.
 
 Stage an exact source-built assembly after inspection with the existing standalone
-`scripts/package-inspector` (build it in a disposable copy). `stage.py --assembly
+`scripts/package-inspector` (build it in the canonical checkout; bin/obj outputs are
+ignored): `dotnet run --project scripts/package-inspector -- <dll>`. `stage.py --assembly
 PATH/GamePlatform.Configuration.dll --metadata PATH/metadata.json --output EMPTY`
 requires metadata shaped `{assemblySha256,assemblies}`, binding SHA256 of the DLL
 to the one-element PackageInspector result array. It accepts exactly this

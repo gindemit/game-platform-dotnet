@@ -74,7 +74,7 @@
       "path": "docs/IMPLEMENTATION_STATUS.md",
       "heading": "# SDK current status",
       "title": "SDK current status",
-      "summary": "Reviewed configuration caller-context repair: 75 Python/998 .NET local gates, eight matched targets and native join; actual C# lifecycle/reload/CAS locally reviewed; automatic reload-marker dispatch unproven, Android size objective exceeded, no game repin or live/device activation. Historical delivery/consumer evidence remains dated.",
+      "summary": "Current SDK source CI, package and consumer-delivery identity with dated evidence; read the top section for exact counts and pins. Source CI success does not imply a new consumer delivery. Historical delivery/consumer evidence remains dated.",
       "kind": "status",
       "authority": "current_evidence",
       "topics": [
@@ -87,7 +87,7 @@
       "path": "docs/implementation/CAMPAIGN_UPM_HANDOFF.md",
       "heading": "# SDK handoff \u2014 campaign recovery and package delivery",
       "title": "SDK handoff \u2014 campaign recovery and package delivery",
-      "summary": "Current dev.144 delivery routing, remaining recovery/Auth checks and dated campaign evidence.",
+      "summary": "Dated dev.144 delivery handoff (2026-10-12) and campaign evidence; current identity in IMPLEMENTATION_STATUS.",
       "kind": "requirement",
       "authority": "binding",
       "topics": [
@@ -300,6 +300,19 @@
       "authority": "binding",
       "topics": [
         "inbox"
+      ],
+      "tasks": []
+    },
+    {
+      "id": "dotnet-feature-daily",
+      "path": "src/GamePlatform.Features/Daily/README.md",
+      "heading": "# Daily",
+      "title": "Daily",
+      "summary": "Daily",
+      "kind": "requirement",
+      "authority": "binding",
+      "topics": [
+        "daily-rewards"
       ],
       "tasks": []
     },
@@ -587,7 +600,7 @@
     },
     {
       "id": "store",
-      "status": "durable server-priced purchase intent implemented; capability default off; offer browsing, UI and broad acceptance pending",
+      "status": "durable server-priced purchase intent, advisory account-bound StorefrontService offer reads and checkpoint-bound StorePurchaseObserver delivery observation implemented; capability default off; eligibility enforcement, game UI and full A06/A07 acceptance pending",
       "statusPath": "src/GamePlatform.Features/Store/README.md",
       "sourcePaths": [
         "src/GamePlatform.Features/Store"
@@ -608,13 +621,13 @@
     },
     {
       "id": "purchases",
-      "status": "stubbed (local catalog; not end-to-end acceptance)",
+      "status": "native purchase coordinator implemented (server-verified Google Play consumables/permanent entitlements); Apple unavailable; legacy PurchasesFeature facade unavailable; host native bridge, device and provider acceptance separate",
       "statusPath": "docs/IMPLEMENTATION_STATUS.md",
       "sourcePaths": [
         "src/GamePlatform.Features/Purchases"
       ],
       "testPaths": [
-        "tests/GamePlatform.Tests"
+        "tests/GamePlatform.Tests/Features/Purchases"
       ],
       "requirements": [
         "src/GamePlatform.Features/Purchases/README.md",
@@ -725,6 +738,28 @@
         "dotnet-testing",
         "dotnet-feature-inbox"
       ]
+    },
+    {
+      "id": "daily-rewards",
+      "status": "scoped account-bound DailyService and codec source-tested; capability default off; generated-package, Unity and device acceptance separate",
+      "statusPath": "src/GamePlatform.Features/Daily/README.md",
+      "sourcePaths": [
+        "src/GamePlatform.Features/Daily",
+        "src/GamePlatform.Serialization.MessagePack/DailyMessagePackCodec.cs"
+      ],
+      "testPaths": [
+        "tests/GamePlatform.Tests/Features/Daily"
+      ],
+      "requirements": [
+        "src/GamePlatform.Features/Daily/README.md",
+        "docs/FEATURES.md"
+      ],
+      "mandatoryRequirements": [
+        "dotnet-agent-rules",
+        "dotnet-architecture",
+        "dotnet-testing",
+        "dotnet-feature-daily"
+      ]
     }
   ],
   "checks": [
@@ -738,6 +773,16 @@
       "purpose": "Architecture and feature evidence"
     },
     {
+      "id": "schema",
+      "argv": [
+        "python3",
+        "src/GamePlatform.Serialization.MessagePack/generate-schema.py",
+        "--check"
+      ],
+      "environment": "python",
+      "purpose": "Schema pins and generated QualificationSchemas.g.cs drift"
+    },
+    {
       "id": "validator-tests",
       "argv": [
         "python3",
@@ -749,7 +794,7 @@
         "-p",
         "test_*.py"
       ],
-      "environment": "python; disposable checkout",
+      "environment": "python; canonical main checkout; serialized",
       "purpose": "Validation and packaging regressions"
     },
     {
@@ -761,7 +806,7 @@
         "-c",
         "Release"
       ],
-      "environment": "dotnet; disposable checkout",
+      "environment": "dotnet; canonical main checkout; ignored outputs (artifacts/, bin/, obj/) or external evidence; serialized",
       "purpose": "Affected SDK runtime tests"
     },
     {
@@ -770,7 +815,7 @@
         "python3",
         "scripts/package-sdk.py"
       ],
-      "environment": "dotnet; disposable checkout",
+      "environment": "dotnet; canonical main checkout; ignored outputs (artifacts/, bin/, obj/) or external evidence; serialized; clean tree, or --allow-dirty for development-only output",
       "purpose": "Generate deterministic unpublished package"
     },
     {
@@ -780,7 +825,7 @@
         "scripts/build-upm-package.py",
         "--verify"
       ],
-      "environment": "dotnet; disposable checkout",
+      "environment": "dotnet; canonical main checkout; ignored outputs (artifacts/, bin/, obj/) or external evidence; serialized",
       "purpose": "Verify generated Git UPM payload"
     }
   ],

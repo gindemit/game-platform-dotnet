@@ -1,9 +1,9 @@
 # SDK handoff — campaign recovery and package delivery
 
-## Current delivery — 2026-10-12
+## Delivery — 2026-10-12 (historical)
 
-Use [SDK current status](../IMPLEMENTATION_STATUS.md) for the current identity and
-acceptance summary. Reviewed source `020695b5ead664f829ed866867100faa87b1f444`
+This section is a dated delivery record. Use [SDK current status](../IMPLEMENTATION_STATUS.md)
+for the current package and consumer identity and acceptance summary. Reviewed source `020695b5ead664f829ed866867100faa87b1f444`
 is delivered as `0.1.0-dev.144`, Git UPM
 `281ce9b6c45682c1caa32cd6ca52a756734cbcff`. Unity's manifest, lock and strict
 import verifier select that delivery. The [October 12 consumer receipt](https://github.com/gindemit/MrSquareUnity/blob/main/Docs/Implementation/PlatformValidation/2026-10-12-sdk-dev144.md)
@@ -21,11 +21,13 @@ the synthetic/native proof. See [recovery implementation and limits](../work/str
 and the [consumer recovery receipt](https://github.com/gindemit/MrSquareUnity/blob/main/Docs/Implementation/StreamRecovery/VALIDATION-2026-10-11.md).
 
 The desktop [Supabase Auth executor](../../src/GamePlatform.Transport.Http/Supabase/BoundedSupabaseAuthHttpExecutor.cs)
-still caps response headers at 16. The [Teams DEV receipt](https://github.com/gindemit/MrSquareUnity/blob/main/Docs/Implementation/DualEdition/2026-10-11-teams-device.md)
+capped response headers at 16 at this delivery. The [Teams DEV receipt](https://github.com/gindemit/MrSquareUnity/blob/main/Docs/Implementation/DualEdition/2026-10-11-teams-device.md)
 records a real refresh with 20 valid headers rejected before its rotated credential
 could be retained, and leaves that desktop defect unresolved. This requires a
 bounded transport repair and rotation-retention regression; Android's separate
 executor and corrected compression handling have their own passing evidence.
+The cap was later raised to 64 in source commit `13c8ed9`; see [current status](../IMPLEMENTATION_STATUS.md)
+for which delivery includes it and for any rerun evidence.
 
 The sections below are dated historical receipts. Their then-current pins and
 pending statements are not the latest consumer inventory. Preserve each result's

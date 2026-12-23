@@ -6,8 +6,11 @@ branch exposes the required `client_trusted_unvalidated` authority label and a
 required nullable reward. The generated mapping catalog records exact schema
 sources and preserves `long` for receipt signed64 fields. No serializer mapping,
 HTTP provider, feature behavior or runtime interoperability is implemented by
-this checkpoint. Regenerate/check with `rtk python
-src/GamePlatform.Wire.Contracts/generate_g3_dtos.py [--check]`.
+this checkpoint. It was regenerated/checked with `rtk python
+src/GamePlatform.Wire.Contracts/generate_g3_dtos.py [--check]`; that command is
+bound to the historical `0.4.0-g3-schema-checkpoint.1` mirror and fails on the
+current `0.5.0-a06-store-quest-schema.1` mirror ("G3 schema checkpoint mirror is
+not active").
 
 Owns attribute-free, immutable wire carriers, distinct from domain and SQL models.
 The 64 concrete shapes and 12 union interfaces cover the G1-reviewed core schema
@@ -22,7 +25,11 @@ src/GamePlatform.Wire.Contracts/generate_dtos.py` from the repository root.
 The catalog records every constructor/property/wire-field mapping, nullable and
 optional types, constants, union branches, aliases, and original source pointers
 for inline objects. Generated output is checked in; generation is not required
-on a Unity/device runtime.
+on a Unity/device runtime. This generator is bound to the historical
+`0.2.0-core-schema.1` mirror: it has no `--check` mode, writes on success, and
+fails on the current `0.5.0-a06-store-quest-schema.1` mirror (`daily.schema.json`).
+The generator that reads the current per-feature pins is
+`src/GamePlatform.Serialization.MessagePack/generate-schema.py`.
 
 UUID fields are `Guid`; revisions, sequences, economic values and ticks use
 `long`, and bounded Unix-millisecond timestamps also use `long`. Consumer strings

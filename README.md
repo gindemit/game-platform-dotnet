@@ -14,12 +14,17 @@ The SDK provides:
 Successful pushes to `main` generate and verify the package under
 `upm/com.gindemit.game-platform`, create a package commit descended from the
 validated source commit, and tag it as `0.1.0-dev.<workflow-run-number>`.
-The generated commit is reachable through the tag without adding build-only
-commits to `main`. Unity can install a generated version with:
+The CI-generated commit is reachable only through the tag; CI does not add it to
+`main`. Unity can install a CI-generated version with:
 
 ```text
 https://github.com/gindemit/game-platform-dotnet.git?path=/upm/com.gindemit.game-platform#0.1.0-dev.<workflow-run-number>
 ```
+
+Reviewed deliveries have also been committed to `main` as a `0.1.0-draft`
+payload under `upm/com.gindemit.game-platform` and pinned by the consumer by full
+commit SHA (see [current status](docs/IMPLEMENTATION_STATUS.md) for the current
+pin), using `...?path=/upm/com.gindemit.game-platform#<commit-sha>`.
 
 Runtime libraries target `netstandard2.1` with C# 9 and use constructor injection rather than a global service locator. Domain, wire and SQL types remain separate, and unsupported feature breadth fails closed.
 
@@ -29,7 +34,7 @@ Runtime libraries target `netstandard2.1` with C# 9 and use constructor injectio
 
 At the 2026-10-05 consumer snapshot (Unity `54fb156`), Unity requests `0.1.0-dev.119` and its package lock resolves `1e8a6510a8db5421c9f012c1b0940e92e505600b`. The earlier `cae1a21` account-scope qualification remains historical evidence, not the current consumer pin. The [current status](docs/IMPLEMENTATION_STATUS.md) and workspace [campaign checkpoint](https://github.com/gindemit/game-platform-workspace/blob/main/docs/work/campaign-2026-09-28/checkpoint.md) separate SDK source, generated package and actual consumer evidence; a newer delivery tag does not automatically repin or qualify Unity.
 
-Some feature services are implemented only at a bounded portable scope, while Quests, Achievements, Store, Purchases, Leaderboards, Teams, RemoteConfig and Inbox remain explicit stubs. See the [feature catalog](docs/FEATURES.md), [architecture](docs/ARCHITECTURE.md) and backend [codebase reading guide](https://github.com/gindemit/game-platform-workspace/blob/main/docs/engineering/CODEBASE-READING-GUIDE.md).
+The legacy parameterless feature facades remain fail-closed. Scoped services exist for Quests, Store, Purchases (native coordinator), Leaderboards, Teams, Friends, Daily and the optional RemoteConfig client (`GamePlatform.Configuration`/`.Client`); Achievements and Inbox have no service yet. `features.json` keeps its original `stubbed`/`unverified` ledger values; a scoped service is not broad feature acceptance. See the [feature catalog](docs/FEATURES.md), [architecture](docs/ARCHITECTURE.md) and backend [codebase reading guide](https://github.com/gindemit/game-platform-workspace/blob/main/docs/engineering/CODEBASE-READING-GUIDE.md).
 
 ## Repository layout
 
@@ -38,6 +43,7 @@ Some feature services are implemented only at a bounded portable scope, while Qu
 - `contracts/` — hash-pinned mirror of reviewed backend protocol artifacts.
 - `integration/` — host and Unity integration policy/probes.
 - `upm/com.gindemit.game-platform/` — generated Git UPM payload; do not edit it by hand.
+- `upm/com.gindemit.game-platform-navigation/` — generated optional navigation-kernel source UPM; regenerate or verify with `scripts/package-ui-kernel.py --revision <sha>` / `--check`; do not edit it by hand.
 - `docs/` — architecture, current status, decisions and retained implementation evidence.
 
 Handwritten SDK types normally live in `TypeName.cs` within their owning feature
@@ -57,6 +63,7 @@ The [implementation reference](docs/implementation/README.md) and [SDK-local man
 
 ```sh
 python3 scripts/validate.py
+python3 src/GamePlatform.Serialization.MessagePack/generate-schema.py --check
 python3 -m unittest discover -s scripts -p 'test_*.py'
 dotnet restore GamePlatform.sln --locked-mode
 dotnet format GamePlatform.sln whitespace --verify-no-changes --no-restore --exclude src/GamePlatform.Storage.Sqlite/Vendor/SQLite.cs
@@ -64,6 +71,8 @@ dotnet build GamePlatform.sln -c Release --no-restore
 dotnet test GamePlatform.sln -c Release --no-build --no-restore
 python3 scripts/package-sdk.py
 ```
+
+This matches the CI build job order. Additional generated-payload checks are listed in [testing](docs/TESTING.md). `scripts/package-ui-kernel.py` and `tests/GamePlatform.Configuration.Client.Tests/NativeAdapterTests.py` currently invoke git/dotnet through the local `rtk proxy` wrapper and fail without it; they are not part of the CI gate.
 
 Read [AGENTS.md](AGENTS.md), [documentation index](docs/README.md) and scoped instructions only for the changed boundary. Preserve exact source/artifact identity, account isolation, new SQLite/outbox and accepted wire contracts. Repository pushes for the requested Git package do not authorize registry publishing, deployment, distribution or production data changes.
 
