@@ -284,6 +284,9 @@ behavior or physical acceptance of this payload.
 
 ## 2026-10-05 consumer identity reconciliation
 
+Update, 2026-12-24: the current pin is `21ae29dc5abef8c41a32386a744ad3f80a02ef7b`
+(`0.1.0-dev.196`). The identities below are the earlier delivery.
+
 Current release-readiness consumer, 2026-10-30: the Unity manifest/lock selects
 Git UPM `6ed8a17642996f7d5752552c752bacacbe8230e8` (`0.1.0-draft`), generated from
 reviewed source `7a9ab9d3d533a097fa0c53481ffce84074dd61cb`. The import check passed
