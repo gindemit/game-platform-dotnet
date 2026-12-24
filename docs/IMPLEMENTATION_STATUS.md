@@ -31,6 +31,9 @@ older totals are not the current source CI inventory.
 
 ## Canonical checkout and current consumer identity — 2026-10-21
 
+Update, 2026-12-24: the current pin is `21ae29dc5abef8c41a32386a744ad3f80a02ef7b`
+(`0.1.0-dev.196`). The identities below are the earlier delivery.
+
 The owner selected one working checkout on `main` at
 `C:/Work/git/gindemit/game-platform-dotnet`, with frequent reviewed source pushes.
 Historical branches/package builds are preserved as recovery history rather than
