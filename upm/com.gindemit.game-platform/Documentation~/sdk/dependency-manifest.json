@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "version": "0.1.0-draft",
-  "sourceCommit": "7a9ab9d3d533a097fa0c53481ffce84074dd61cb",
+  "sourceCommit": "f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364",
   "sourceDirty": false,
   "managedRuntime": "netstandard2.1",
   "nativeLibrariesIncluded": true,
@@ -68,7 +68,6 @@
         }
       ],
       "publicTypes": [
-        "GamePlatform.Backend.Contracts.IBackendGateway",
         "GamePlatform.Backend.Contracts.Remote.AccessTokenSnapshot",
         "GamePlatform.Backend.Contracts.Remote.BootstrapPage",
         "GamePlatform.Backend.Contracts.Remote.BootstrapStart",
@@ -97,8 +96,8 @@
         "GamePlatform.Backend.Contracts.Remote.RemoteResult`1",
         "GamePlatform.Backend.Contracts.Remote.SnapshotCollection"
       ],
-      "moduleVersionId": "31e79e00-c0ac-424f-a91c-67d88e9a7034",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "e03e1ab3-82f6-49ec-b682-f31e0a13d346",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Core.dll",
@@ -132,8 +131,8 @@
         "GamePlatform.Core.UuidIdentity",
         "GamePlatform.Core.UuidV7Generator"
       ],
-      "moduleVersionId": "b627a510-c4f6-4cc1-8c1a-f2ad8c2e11d3",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "29290005-3bf6-49e7-bc06-a3acc8adae97",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Diagnostics.Abstractions.dll",
@@ -156,8 +155,8 @@
         "GamePlatform.Diagnostics.Abstractions.NullStructuredAppLogSink",
         "GamePlatform.Diagnostics.Abstractions.SafeAppLog"
       ],
-      "moduleVersionId": "0720feed-19e1-453b-9616-0c37c2099a45",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "181c7f29-08a8-4a2d-a12c-9e3f5812f14d",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Features.Contracts.dll",
@@ -195,9 +194,7 @@
         "GamePlatform.Features.Contracts.Entitlements.EntitlementRightView",
         "GamePlatform.Features.Contracts.Entitlements.EntitlementSnapshot",
         "GamePlatform.Features.Contracts.Entitlements.IEntitlementStateCodec",
-        "GamePlatform.Features.Contracts.FeatureStatus",
         "GamePlatform.Features.Contracts.GameplayOutcome",
-        "GamePlatform.Features.Contracts.IFeatureCapability",
         "GamePlatform.Features.Contracts.IGameplayOutcomeSink",
         "GamePlatform.Features.Contracts.IProgressObserver",
         "GamePlatform.Features.Contracts.Inventory.IInventoryIntentAuthority",
@@ -260,8 +257,8 @@
         "GamePlatform.Features.Contracts.Wallet.WalletSpendRejection",
         "GamePlatform.Features.Contracts.Wallet.WalletSpendRequest"
       ],
-      "moduleVersionId": "ed19382d-85c7-4139-a623-e6a0288b427d",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "53c09ebc-3e24-4097-a174-3e2d2e49122e",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Features.Presentation.dll",
@@ -287,8 +284,8 @@
         "GamePlatform.Features.Presentation.Shared.PresenterLifetime",
         "GamePlatform.Features.Presentation.Shared.ResultPresentation"
       ],
-      "moduleVersionId": "67a77850-26b2-4634-9cc8-161167ecc014",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "ee1dd89d-2412-4b17-ac19-59407046c6c2",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Features.dll",
@@ -329,12 +326,9 @@
         "GamePlatform.Features.Accounts.IAccountsAuthLifecycle",
         "GamePlatform.Features.Accounts.IAccountsAuthRecovery",
         "GamePlatform.Features.Accounts.IProvisioningRemoteFactory",
-        "GamePlatform.Features.AccountsFeature",
-        "GamePlatform.Features.AchievementsFeature",
         "GamePlatform.Features.Catalog.CatalogService",
         "GamePlatform.Features.Catalog.ICatalogSnapshotProvider",
         "GamePlatform.Features.Catalog.ICatalogSnapshotStore",
-        "GamePlatform.Features.CatalogFeature",
         "GamePlatform.Features.Daily.DailyClaimEntry",
         "GamePlatform.Features.Daily.DailyOperationException",
         "GamePlatform.Features.Daily.DailyPlannedLine",
@@ -345,7 +339,6 @@
         "GamePlatform.Features.Daily.IDailyRemote",
         "GamePlatform.Features.Daily.IDailyStateCodec",
         "GamePlatform.Features.Entitlements.EntitlementsService",
-        "GamePlatform.Features.EntitlementsFeature",
         "GamePlatform.Features.Friends.BlockedPlayer",
         "GamePlatform.Features.Friends.Friend",
         "GamePlatform.Features.Friends.FriendRequest",
@@ -358,9 +351,7 @@
         "GamePlatform.Features.Friends.IFriendsRemote",
         "GamePlatform.Features.Friends.IFriendsStateCodec",
         "GamePlatform.Features.Friends.PublicPlayer",
-        "GamePlatform.Features.InboxFeature",
         "GamePlatform.Features.Inventory.InventoryService",
-        "GamePlatform.Features.InventoryFeature",
         "GamePlatform.Features.Leaderboards.ILeaderboardsRemote",
         "GamePlatform.Features.Leaderboards.ILeaderboardsStateCodec",
         "GamePlatform.Features.Leaderboards.LeaderboardEntry",
@@ -371,7 +362,6 @@
         "GamePlatform.Features.Leaderboards.LeaderboardsQuery",
         "GamePlatform.Features.Leaderboards.LeaderboardsResponse",
         "GamePlatform.Features.Leaderboards.LeaderboardsService",
-        "GamePlatform.Features.LeaderboardsFeature",
         "GamePlatform.Features.Profiles.IProfileRemote",
         "GamePlatform.Features.Profiles.IProfileStateCodec",
         "GamePlatform.Features.Profiles.IPublicProfileRemote",
@@ -393,7 +383,6 @@
         "GamePlatform.Features.Profiles.PublicProfileResponse",
         "GamePlatform.Features.Profiles.PublicProfileService",
         "GamePlatform.Features.Profiles.PublicProfileTeam",
-        "GamePlatform.Features.ProfilesFeature",
         "GamePlatform.Features.Progression.ICompactingProgressionConfirmationEvidenceStore",
         "GamePlatform.Features.Progression.IProgressionConfirmationEvidenceStore",
         "GamePlatform.Features.Progression.IProgressionStateCodec",
@@ -412,7 +401,6 @@
         "GamePlatform.Features.Progression.ProgressionPendingStatus",
         "GamePlatform.Features.Progression.ProgressionService",
         "GamePlatform.Features.Progression.ProgressionSnapshot",
-        "GamePlatform.Features.ProgressionFeature",
         "GamePlatform.Features.Purchases.IBoundedProtectedProofStore",
         "GamePlatform.Features.Purchases.INativePurchaseRemote",
         "GamePlatform.Features.Purchases.INativeStoreBridge",
@@ -436,11 +424,12 @@
         "GamePlatform.Features.Purchases.NativeStartOutcome",
         "GamePlatform.Features.Purchases.NativeStoreProduct",
         "GamePlatform.Features.Purchases.ProtectedNativeProofRecord",
-        "GamePlatform.Features.PurchasesFeature",
         "GamePlatform.Features.Quests.IQuestClaimCommandCodec",
+        "GamePlatform.Features.Quests.IQuestRemote",
+        "GamePlatform.Features.Quests.QuestListResponse",
+        "GamePlatform.Features.Quests.QuestOccurrence",
+        "GamePlatform.Features.Quests.QuestOperationException",
         "GamePlatform.Features.Quests.QuestService",
-        "GamePlatform.Features.QuestsFeature",
-        "GamePlatform.Features.RemoteConfigFeature",
         "GamePlatform.Features.RewardFulfillment.DurableRewardFulfillmentComposition",
         "GamePlatform.Features.RewardFulfillment.DurableRewardFulfillmentStateCodec",
         "GamePlatform.Features.RewardFulfillment.DurableRewardReceiptCorrelation",
@@ -448,7 +437,6 @@
         "GamePlatform.Features.RewardFulfillment.IRewardProjectionEvidenceStore",
         "GamePlatform.Features.RewardFulfillment.InstalledRewardProjection",
         "GamePlatform.Features.RewardFulfillment.RewardFulfillmentService",
-        "GamePlatform.Features.RewardFulfillmentFeature",
         "GamePlatform.Features.Shared.DisposableQueryCache`1",
         "GamePlatform.Features.Store.IStorePurchaseCommandCodec",
         "GamePlatform.Features.Store.IStorePurchaseObservationCodec",
@@ -460,7 +448,6 @@
         "GamePlatform.Features.Store.StorefrontOffer",
         "GamePlatform.Features.Store.StorefrontOperationException",
         "GamePlatform.Features.Store.StorefrontService",
-        "GamePlatform.Features.StoreFeature",
         "GamePlatform.Features.Teams.ITeamsRemote",
         "GamePlatform.Features.Teams.ITeamsStateCodec",
         "GamePlatform.Features.Teams.TeamHelpRequest",
@@ -476,16 +463,13 @@
         "GamePlatform.Features.Teams.TeamsQuery",
         "GamePlatform.Features.Teams.TeamsResponse",
         "GamePlatform.Features.Teams.TeamsService",
-        "GamePlatform.Features.TeamsFeature",
-        "GamePlatform.Features.UnavailableFeature",
         "GamePlatform.Features.Wallet.G3WalletProjectionConflictException",
         "GamePlatform.Features.Wallet.G3WalletProjectionOwnerMismatchException",
         "GamePlatform.Features.Wallet.G3WalletProjectionService",
-        "GamePlatform.Features.Wallet.WalletService",
-        "GamePlatform.Features.WalletFeature"
+        "GamePlatform.Features.Wallet.WalletService"
       ],
-      "moduleVersionId": "41dae5c5-33dc-46a7-a33e-8ecf7babc94b",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "f075ee44-a982-4637-be2e-85cdf0a601cd",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Navigation.Kernel.dll",
@@ -534,8 +518,8 @@
         "GamePlatform.Navigation.Kernel.NavigationRequest`2",
         "GamePlatform.Navigation.Kernel.NavigationSnapshot"
       ],
-      "moduleVersionId": "309f01cd-b376-47e3-8618-f110f44546dc",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "bec5d993-0a18-4d19-ae3f-8fd79332b56c",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Navigation.dll",
@@ -575,8 +559,8 @@
         "GamePlatform.Navigation.ResultRoute",
         "GamePlatform.Navigation.RouteLoadResult"
       ],
-      "moduleVersionId": "cb666794-6924-4f08-b650-7604fa22aa92",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "b083953a-fc7d-4d7a-bdf8-2bde8e14ee0a",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Serialization.Json.dll",
@@ -596,8 +580,8 @@
       "publicTypes": [
         "GamePlatform.Serialization.Json.UnavailableJsonCodec"
       ],
-      "moduleVersionId": "50113cd2-a785-4e87-86eb-c466d1249396",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "5bb8f9b0-034a-43d6-bfce-30c97f9c3cd9",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Serialization.MessagePack.dll",
@@ -647,11 +631,10 @@
         "GamePlatform.Serialization.MessagePack.StoreQuestMessagePackCodec",
         "GamePlatform.Serialization.MessagePack.TeamsMessagePackCodec",
         "GamePlatform.Serialization.MessagePack.TeamsSupportingWireCodec",
-        "GamePlatform.Serialization.MessagePack.TypedQualificationCodec",
-        "GamePlatform.Serialization.MessagePack.UnavailableMessagePackCodec"
+        "GamePlatform.Serialization.MessagePack.TypedQualificationCodec"
       ],
-      "moduleVersionId": "f13f8bf5-54f1-4613-ad5f-3f2fb40e6d61",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "f48dfd10-b9a2-4935-8c45-a105ac9e06f7",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Storage.Abstractions.dll",
@@ -680,9 +663,11 @@
         "GamePlatform.Storage.Abstractions.IPlatformStore",
         "GamePlatform.Storage.Abstractions.ISerializedStorageExecutor",
         "GamePlatform.Storage.Abstractions.Outbox.CommandAdmission",
+        "GamePlatform.Storage.Abstractions.Outbox.CommandDeliveryState",
         "GamePlatform.Storage.Abstractions.Outbox.CommandDraft",
         "GamePlatform.Storage.Abstractions.Outbox.CommandTerminalOutcome",
         "GamePlatform.Storage.Abstractions.Outbox.IAtomicCommandStore",
+        "GamePlatform.Storage.Abstractions.Outbox.ICommandDeliveryStateReader",
         "GamePlatform.Storage.Abstractions.Outbox.ICommandDeliveryStore",
         "GamePlatform.Storage.Abstractions.Outbox.ICommandFingerprint",
         "GamePlatform.Storage.Abstractions.Outbox.IStorePurchaseAdmissionBinding",
@@ -713,8 +698,8 @@
         "GamePlatform.Storage.Abstractions.Sync.StoredPullPage",
         "GamePlatform.Storage.Abstractions.Sync.StoredTerminalCommand"
       ],
-      "moduleVersionId": "b4b51baf-2264-4beb-a583-3b52ca1e28c8",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "728826b4-0813-4d9b-acf0-2b4885125683",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Storage.Sqlite.dll",
@@ -771,7 +756,6 @@
         "GamePlatform.Storage.Sqlite.Sync.SqliteNativeInstalledCheckpointReader",
         "GamePlatform.Storage.Sqlite.Sync.SqlitePrivateSyncMigration",
         "GamePlatform.Storage.Sqlite.Sync.SqlitePrivateSyncStore",
-        "GamePlatform.Storage.Sqlite.UnavailableSqliteStore",
         "SQLite.AutoIncrementAttribute",
         "SQLite.BaseTableQuery",
         "SQLite.CollationAttribute",
@@ -802,8 +786,8 @@
         "SQLite.TableQuery`1",
         "SQLite.UniqueAttribute"
       ],
-      "moduleVersionId": "f752ad24-9e05-4645-b5f4-ab7fd6b676b2",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "b9a676c5-c7af-4dd5-94e2-973cf0454305",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Sync.dll",
@@ -817,6 +801,10 @@
         },
         {
           "name": "GamePlatform.Core",
+          "version": "0.1.0.0"
+        },
+        {
+          "name": "GamePlatform.Diagnostics.Abstractions",
           "version": "0.1.0.0"
         },
         {
@@ -843,14 +831,17 @@
         "GamePlatform.Sync.Pull.PrivateSyncCoordinator",
         "GamePlatform.Sync.Pull.PrivateSyncResult",
         "GamePlatform.Sync.Push.OrderedCommandSender",
+        "GamePlatform.Sync.Push.SendCycleReport",
         "GamePlatform.Sync.Push.SendCycleResult",
         "GamePlatform.Sync.Recovery.CommandStreamRecoveryCoordinator",
         "GamePlatform.Sync.Recovery.CommandStreamRecoveryOutcome",
         "GamePlatform.Sync.Recovery.ICommandStreamRecoveryHost",
-        "GamePlatform.Sync.UnavailableSyncCoordinator"
+        "GamePlatform.Sync.SyncCycleReport",
+        "GamePlatform.Sync.SyncCycleRunner",
+        "GamePlatform.Sync.SyncRetryBackoff"
       ],
-      "moduleVersionId": "26addeab-a941-4906-b570-5333bdfca9c1",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "87cdbc23-0289-4397-a116-3480d44edd80",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Transport.Abstractions.dll",
@@ -871,8 +862,8 @@
         "GamePlatform.Transport.Abstractions.IHttpExecutor",
         "GamePlatform.Transport.Abstractions.IWireCodec"
       ],
-      "moduleVersionId": "6651034f-7af0-46b5-b4de-685dc8c0ec85",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "fbf9853f-cb76-448c-81be-d6cc3a692f69",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Transport.Http.dll",
@@ -886,6 +877,10 @@
         },
         {
           "name": "GamePlatform.Core",
+          "version": "0.1.0.0"
+        },
+        {
+          "name": "GamePlatform.Diagnostics.Abstractions",
           "version": "0.1.0.0"
         },
         {
@@ -939,6 +934,7 @@
         "GamePlatform.Transport.Http.ProvisioningHttpProvider",
         "GamePlatform.Transport.Http.PublicProfileHttpProvider",
         "GamePlatform.Transport.Http.PublicProfileStateCodec",
+        "GamePlatform.Transport.Http.QuestHttpProvider",
         "GamePlatform.Transport.Http.StorePurchaseObservationCodec",
         "GamePlatform.Transport.Http.StoreQuestCommandBodyCodec",
         "GamePlatform.Transport.Http.StorefrontHttpProvider",
@@ -952,11 +948,10 @@
         "GamePlatform.Transport.Http.Supabase.SupabaseAnonymousSessionTransition",
         "GamePlatform.Transport.Http.Supabase.SupabaseAuthConfiguration",
         "GamePlatform.Transport.Http.TeamsHttpProvider",
-        "GamePlatform.Transport.Http.TeamsStateCodec",
-        "GamePlatform.Transport.Http.UnavailableHttpTransport"
+        "GamePlatform.Transport.Http.TeamsStateCodec"
       ],
-      "moduleVersionId": "2f6c8564-5c54-4bca-82cb-91e4a645a2b8",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "f9a514f9-35e4-4313-aff0-95ae5c98725b",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "GamePlatform.Wire.Contracts.dll",
@@ -1106,8 +1101,8 @@
         "GamePlatform.Wire.Contracts.Teams.TeamsResponse",
         "GamePlatform.Wire.Contracts.WireOptional`1"
       ],
-      "moduleVersionId": "58530259-0148-4086-aea6-8da40988f91a",
-      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/7a9ab9d3d533a097fa0c53481ffce84074dd61cb/*\"}}\n"
+      "moduleVersionId": "d920fad0-df1f-4d13-a53e-c393308197f3",
+      "sourceLink": "{\"documents\":{\"/_/*\":\"https://raw.githubusercontent.com/gindemit/game-platform-dotnet/f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364/*\"}}\n"
     },
     {
       "file": "MessagePack.Annotations.dll",
@@ -1888,7 +1883,7 @@
       {
         "id": "quests",
         "name": "Quests",
-        "status": "stubbed",
+        "status": "unverified",
         "acceptance": [
           "A06",
           "A08"
@@ -1906,7 +1901,7 @@
       {
         "id": "store",
         "name": "Store",
-        "status": "stubbed",
+        "status": "unverified",
         "acceptance": [
           "A06",
           "A07"
@@ -1915,7 +1910,7 @@
       {
         "id": "purchases",
         "name": "Purchases",
-        "status": "stubbed",
+        "status": "unverified",
         "acceptance": [
           "A06",
           "A12"
@@ -1924,7 +1919,7 @@
       {
         "id": "leaderboards",
         "name": "Leaderboards",
-        "status": "stubbed",
+        "status": "unverified",
         "acceptance": [
           "A07",
           "A11"
@@ -1933,7 +1928,7 @@
       {
         "id": "teams",
         "name": "Teams",
-        "status": "stubbed",
+        "status": "unverified",
         "acceptance": [
           "A07",
           "A12"
@@ -1942,7 +1937,7 @@
       {
         "id": "remote-config",
         "name": "RemoteConfig",
-        "status": "stubbed",
+        "status": "unverified",
         "acceptance": [
           "A07"
         ]
@@ -1962,9 +1957,9 @@
   "build": {
     "configuration": "Release",
     "pathMap": "/_/",
-    "sdkVersion": "9.0.203",
+    "sdkVersion": "9.0.205",
     "repositoryUrl": "https://github.com/gindemit/game-platform-dotnet",
-    "sourceLinkSha256": "3972b3293f02a3bfd5a844ce103bfdca699fa537cad09e23a81f3bd934732fb3",
+    "sourceLinkSha256": "80241bf3b1ba6735e98bcfbb4af0b83d2bd6491fbe541585dda37eb023bd6b95",
     "continuousIntegrationBuild": true,
     "deterministicSourcePaths": true,
     "sourceControlManagerQueries": false,
@@ -1972,19 +1967,24 @@
   },
   "files": [
     {
+      "path": "README.md",
+      "sha256": "1096769ec913140d15331611afda0d9c34d82599b213e0b7539485c677a19272",
+      "bytes": 2519
+    },
+    {
       "path": "aot/aot-inventory.json",
-      "sha256": "243fbe52546a28c6377d83de66ea146daf463f663c1e1e437afdc77fab0327d7",
-      "bytes": 2399
+      "sha256": "f7dfa5a8377bef105a7d8522ecb5500321db57842322e42989c6187548fbcdf3",
+      "bytes": 2549
     },
     {
       "path": "aot/link.xml",
-      "sha256": "48b357265dd8c675df83fd385471487d96316cd54d43e4e810b9365054ac6db8",
-      "bytes": 1975
+      "sha256": "a20c9b503a382c73722909d459ff48f77756b119dfe1d6fc5d0b931b01d1ee7f",
+      "bytes": 2087
     },
     {
       "path": "architecture.json",
-      "sha256": "e582661dad49cc945d81553eb3fbe2be67ae19c987163e708efde8028ad6a242",
-      "bytes": 3339
+      "sha256": "8b4cd4970acf8e2acb3113f8da8cb2444d18e5d4cd625a4a7b3fab6bd0bb038d",
+      "bytes": 3380
     },
     {
       "path": "contract-snapshot.json",
@@ -1993,8 +1993,8 @@
     },
     {
       "path": "features.json",
-      "sha256": "4b941fead5dd5404966532d954b6bc9b166a2784a16848fa4a4992aa1d075c66",
-      "bytes": 1524
+      "sha256": "ffd365799155979171e4c0627377f967b967ebf360c66bd720c898e96dd27f18",
+      "bytes": 1542
     },
     {
       "path": "licenses/LICENSE-NOTICE.md",
@@ -2007,14 +2007,14 @@
       "bytes": 3032
     },
     {
-      "path": "licenses/LICENSE.sqlite-net.txt",
-      "sha256": "f4f848e81a747b85a1f5c7b761bf12b85098dd6a6a46acebd54958e2fe2dd62d",
-      "bytes": 1082
-    },
-    {
       "path": "licenses/LICENSE.SQLite3MultipleCiphers.txt",
       "sha256": "ef17378697b38c803a91cd82430dac4be3d6e610c3569ddb3aa547d8d084f983",
       "bytes": 1074
+    },
+    {
+      "path": "licenses/LICENSE.sqlite-net.txt",
+      "sha256": "f4f848e81a747b85a1f5c7b761bf12b85098dd6a6a46acebd54958e2fe2dd62d",
+      "bytes": 1082
     },
     {
       "path": "licenses/LICENSE.unity-sqlite-net.txt",
@@ -2037,14 +2037,14 @@
       "bytes": 1143
     },
     {
-      "path": "licenses/nuget-metadata/Microsoft.NET.StringTools.17.11.4.nuspec",
-      "sha256": "88a95fdb64a776c1e3a9d758bf5a5e243c2e2027c5c97137000459a96d602d69",
-      "bytes": 1742
-    },
-    {
       "path": "licenses/nuget-metadata/Microsoft.NET.StringTools.17.11.4.THIRDPARTYNOTICES.txt",
       "sha256": "01bb7cfadd7ebc022a5ff5dad8c9df0574ee0330f6f58ee497a27c0792dcb4f4",
       "bytes": 2029
+    },
+    {
+      "path": "licenses/nuget-metadata/Microsoft.NET.StringTools.17.11.4.nuspec",
+      "sha256": "88a95fdb64a776c1e3a9d758bf5a5e243c2e2027c5c97137000459a96d602d69",
+      "bytes": 1742
     },
     {
       "path": "licenses/nuget-metadata/System.Buffers.4.5.1.LICENSE.TXT",
@@ -2052,14 +2052,14 @@
       "bytes": 1139
     },
     {
-      "path": "licenses/nuget-metadata/System.Buffers.4.5.1.nuspec",
-      "sha256": "353a5c2810bfb22de50b87616f426d4d2c8aac2040802c68e2caadedbfe66b8e",
-      "bytes": 2319
-    },
-    {
       "path": "licenses/nuget-metadata/System.Buffers.4.5.1.THIRD-PARTY-NOTICES.TXT",
       "sha256": "7864a01e2fdef7e8fdf81b906efb1466f083206affea7ba7e6dadea429754765",
       "bytes": 15835
+    },
+    {
+      "path": "licenses/nuget-metadata/System.Buffers.4.5.1.nuspec",
+      "sha256": "353a5c2810bfb22de50b87616f426d4d2c8aac2040802c68e2caadedbfe66b8e",
+      "bytes": 2319
     },
     {
       "path": "licenses/nuget-metadata/System.Collections.Immutable.8.0.0.LICENSE.TXT",
@@ -2067,14 +2067,14 @@
       "bytes": 1139
     },
     {
-      "path": "licenses/nuget-metadata/System.Collections.Immutable.8.0.0.nuspec",
-      "sha256": "f02ab7c533dc1daeb6aa78ca3aa471c1d43147d257d75396252e9f3c74bf04d3",
-      "bytes": 2323
-    },
-    {
       "path": "licenses/nuget-metadata/System.Collections.Immutable.8.0.0.THIRD-PARTY-NOTICES.TXT",
       "sha256": "19c19dcac9f3ee6302cfbc6745bb8e79f08efc4c933eb8dc5509bf14b88347ec",
       "bytes": 68911
+    },
+    {
+      "path": "licenses/nuget-metadata/System.Collections.Immutable.8.0.0.nuspec",
+      "sha256": "f02ab7c533dc1daeb6aa78ca3aa471c1d43147d257d75396252e9f3c74bf04d3",
+      "bytes": 2323
     },
     {
       "path": "licenses/nuget-metadata/System.Memory.4.5.5.LICENSE.TXT",
@@ -2082,14 +2082,14 @@
       "bytes": 1139
     },
     {
-      "path": "licenses/nuget-metadata/System.Memory.4.5.5.nuspec",
-      "sha256": "745bfa574a0fe397559dad595fd0b73a38d7dde40703bb8f0f1eba82edf99aa7",
-      "bytes": 5381
-    },
-    {
       "path": "licenses/nuget-metadata/System.Memory.4.5.5.THIRD-PARTY-NOTICES.TXT",
       "sha256": "7864a01e2fdef7e8fdf81b906efb1466f083206affea7ba7e6dadea429754765",
       "bytes": 15835
+    },
+    {
+      "path": "licenses/nuget-metadata/System.Memory.4.5.5.nuspec",
+      "sha256": "745bfa574a0fe397559dad595fd0b73a38d7dde40703bb8f0f1eba82edf99aa7",
+      "bytes": 5381
     },
     {
       "path": "licenses/nuget-metadata/System.Numerics.Vectors.4.4.0.LICENSE.TXT",
@@ -2097,14 +2097,14 @@
       "bytes": 1139
     },
     {
-      "path": "licenses/nuget-metadata/System.Numerics.Vectors.4.4.0.nuspec",
-      "sha256": "4d3f87dc61b56fd70778c13b0d69e12ca02ef1f3485e3789486bab4ea1732167",
-      "bytes": 2218
-    },
-    {
       "path": "licenses/nuget-metadata/System.Numerics.Vectors.4.4.0.THIRD-PARTY-NOTICES.TXT",
       "sha256": "0ef4dce1f4e8965f19a3b8b2f984f337d5c35e5aaf7f8a36b95aec66c301963a",
       "bytes": 11591
+    },
+    {
+      "path": "licenses/nuget-metadata/System.Numerics.Vectors.4.4.0.nuspec",
+      "sha256": "4d3f87dc61b56fd70778c13b0d69e12ca02ef1f3485e3789486bab4ea1732167",
+      "bytes": 2218
     },
     {
       "path": "licenses/nuget-metadata/System.Runtime.CompilerServices.Unsafe.6.0.0.LICENSE.TXT",
@@ -2112,14 +2112,14 @@
       "bytes": 1139
     },
     {
-      "path": "licenses/nuget-metadata/System.Runtime.CompilerServices.Unsafe.6.0.0.nuspec",
-      "sha256": "edaccfd50eebadf418188db5a19cb7b24c887fbbc638f2e4d402ff94bbcc14dc",
-      "bytes": 1384
-    },
-    {
       "path": "licenses/nuget-metadata/System.Runtime.CompilerServices.Unsafe.6.0.0.THIRD-PARTY-NOTICES.TXT",
       "sha256": "a6344bfb229bc08d1071cec400eea216e307439f961c5943ec1b56d2245acb95",
       "bytes": 46990
+    },
+    {
+      "path": "licenses/nuget-metadata/System.Runtime.CompilerServices.Unsafe.6.0.0.nuspec",
+      "sha256": "edaccfd50eebadf418188db5a19cb7b24c887fbbc638f2e4d402ff94bbcc14dc",
+      "bytes": 1384
     },
     {
       "path": "lifecycle-manifest.json",
@@ -2128,8 +2128,8 @@
     },
     {
       "path": "managed/GamePlatform.Backend.Contracts.dll",
-      "sha256": "2899dc15414e553aaa1524d813ddfa99ad35ef613ebe54331d57e91bac11cb6e",
-      "bytes": 24064
+      "sha256": "aaf568d535392f1ce6036a8740059137d81fb37b1754787a26433ff98cfc8b55",
+      "bytes": 24576
     },
     {
       "path": "managed/GamePlatform.Backend.Contracts.dll.meta",
@@ -2138,12 +2138,12 @@
     },
     {
       "path": "managed/GamePlatform.Backend.Contracts.pdb",
-      "sha256": "4419ab8c7fa3a50fd51cb69e01e5c5e835d44efd581cd5113049b237dc4785e0",
-      "bytes": 14940
+      "sha256": "0bd5670f95302a5fd641f1e5ac27ccb535d9660699f917153397c2df8059a428",
+      "bytes": 14924
     },
     {
       "path": "managed/GamePlatform.Core.dll",
-      "sha256": "8911bbb0a404e99e933ed6e60441f7e763e000e5721f9e517dc8f122273001eb",
+      "sha256": "8f14371e79489d2f39f4a2c96b54ca4ca1b6b6dc96446ada9b0a3b10f08f4135",
       "bytes": 15872
     },
     {
@@ -2153,12 +2153,12 @@
     },
     {
       "path": "managed/GamePlatform.Core.pdb",
-      "sha256": "618f045325ba4185d452a828d77b72f01c9e47e6bc825db2f678949ba167cadf",
+      "sha256": "5d35f80060dd207913879a2928d5dcf4208ed4a5fa9e66028e231158dcea70cc",
       "bytes": 13204
     },
     {
       "path": "managed/GamePlatform.Diagnostics.Abstractions.dll",
-      "sha256": "aad6473269351289c8ef1f9830f1ea0cb7643f856addb0d98b69cecada482b0d",
+      "sha256": "6ef72ac91a95888fedc8897cbb70c55f660c30e6b31aafae1cbf30d3caaa80d4",
       "bytes": 10752
     },
     {
@@ -2168,12 +2168,12 @@
     },
     {
       "path": "managed/GamePlatform.Diagnostics.Abstractions.pdb",
-      "sha256": "dd173633bd273087a356cb01c1fcbc307892a6bbb3683ec81f8837ef4868eae3",
-      "bytes": 9868
+      "sha256": "3bb6c96b0f95870d5e9e032fc66cf5f932f6726503a6ecc1eb483e99aa726cbd",
+      "bytes": 9884
     },
     {
       "path": "managed/GamePlatform.Features.Contracts.dll",
-      "sha256": "37054856647ca1d44e0c244ab08fa0cad86aa223adad9ead5eac445eb4b51831",
+      "sha256": "f24c70bac64852bde5a3ba29305c433381361d394a858ce400ed3fa129f77b1f",
       "bytes": 54272
     },
     {
@@ -2183,27 +2183,12 @@
     },
     {
       "path": "managed/GamePlatform.Features.Contracts.pdb",
-      "sha256": "5029dda4ce8ff257d7c8a48cf1ca80548bc293c3c3401920f0fd85471573faa0",
-      "bytes": 26448
-    },
-    {
-      "path": "managed/GamePlatform.Features.dll",
-      "sha256": "6cc6a8a0b18aafacf0770e6165aa572126de80627ea7cb787f7258f6144a296c",
-      "bytes": 374784
-    },
-    {
-      "path": "managed/GamePlatform.Features.dll.meta",
-      "sha256": "81becd7b910e1a15157237e67bb372548e22c07ed03c313c52fc080401270127",
-      "bytes": 640
-    },
-    {
-      "path": "managed/GamePlatform.Features.pdb",
-      "sha256": "599779c61fdb51752c1ae139fed83bdbe56ba29a8d60536954020f1859b2f52c",
-      "bytes": 96920
+      "sha256": "4e71ecf2b40f13c836e7a9f5f5e3c4f7d8b348b60e88f653290cf5b3db6cff41",
+      "bytes": 26352
     },
     {
       "path": "managed/GamePlatform.Features.Presentation.dll",
-      "sha256": "4662959dc2b2547916673b6384d50beb8c9669285ea8dc2762294c480400071c",
+      "sha256": "2353f84fda3409f69fb5200209919068e039d0ebca12e3638556bbccecfaba64",
       "bytes": 7680
     },
     {
@@ -2213,22 +2198,27 @@
     },
     {
       "path": "managed/GamePlatform.Features.Presentation.pdb",
-      "sha256": "0180550f9ff3596d0581455afb27aca3ad47329485dbdb02bb2848240cc07b82",
+      "sha256": "3c350645971deca6cebc043d77d9177d21fc21743d2bc2d8645b3098869c44a0",
       "bytes": 9188
     },
     {
-      "path": "managed/GamePlatform.Navigation.dll",
-      "sha256": "751b26ebc7982e55a733da28ac1e9eecc53a856789de3e4a7a659fe579edfcd0",
-      "bytes": 15360
+      "path": "managed/GamePlatform.Features.dll",
+      "sha256": "39ff6a3ffc724d5056f2b4d0e6707eb521b0c81ea22dc2591c0e094bdac6a8bf",
+      "bytes": 378368
     },
     {
-      "path": "managed/GamePlatform.Navigation.dll.meta",
-      "sha256": "05c77d8702291012599b5067137ee733f05ea4fad8ca8219d61f2d98523c0731",
+      "path": "managed/GamePlatform.Features.dll.meta",
+      "sha256": "81becd7b910e1a15157237e67bb372548e22c07ed03c313c52fc080401270127",
       "bytes": 640
     },
     {
+      "path": "managed/GamePlatform.Features.pdb",
+      "sha256": "58ecb9985bdb781300d9a46a6c061a3e9b2791db169e1d1bb65b516526d8284f",
+      "bytes": 97712
+    },
+    {
       "path": "managed/GamePlatform.Navigation.Kernel.dll",
-      "sha256": "6767c64187e9a709ca9f016cdac054a683c076ae84890732355922dc823e792d",
+      "sha256": "571ccbb01ac91fac0ccad90efb825de93dc047f31415ee2ed49ae6b0651ecf3b",
       "bytes": 57344
     },
     {
@@ -2238,17 +2228,27 @@
     },
     {
       "path": "managed/GamePlatform.Navigation.Kernel.pdb",
-      "sha256": "d9e7d965a400ee07a63955c4ea72d94f54651de045fb42d1eb8b8d2f3507f8e9",
+      "sha256": "db82d7698050d80287c8cd53ca4436775e369bfdb7ad11640f3e63f63c08a1f1",
       "bytes": 23328
     },
     {
+      "path": "managed/GamePlatform.Navigation.dll",
+      "sha256": "d79cc9a2a0d2a65a0c7272d9a736b709b9b91a7088a298a3e83b1e4a54a201c2",
+      "bytes": 15360
+    },
+    {
+      "path": "managed/GamePlatform.Navigation.dll.meta",
+      "sha256": "05c77d8702291012599b5067137ee733f05ea4fad8ca8219d61f2d98523c0731",
+      "bytes": 640
+    },
+    {
       "path": "managed/GamePlatform.Navigation.pdb",
-      "sha256": "591e1e1fcb47101bbbddaef70b82d2baf4a6c5ab29ca67d2ad3dbbfb82845552",
+      "sha256": "532dea92dd9a8c78c92568f1a9df4c66f27a8ce6107906988fb96da39c6a630d",
       "bytes": 11776
     },
     {
       "path": "managed/GamePlatform.Serialization.Json.dll",
-      "sha256": "a0d5557c11645ae70859ce8105af7a31ecccf2884d41bc4a780370a13fb5067d",
+      "sha256": "6966bb2151bbefbe5717f68ac28b050d40197d9ca285d146976f0394ae2b4225",
       "bytes": 5632
     },
     {
@@ -2258,13 +2258,13 @@
     },
     {
       "path": "managed/GamePlatform.Serialization.Json.pdb",
-      "sha256": "e8755d90a91733308c9222080359711015b6da5df311ce64c2a6fbb00c5ac676",
+      "sha256": "cf497e67db55e00cb1b96d74c3f777bdb0cd9987423895816125521c4f3f7464",
       "bytes": 8372
     },
     {
       "path": "managed/GamePlatform.Serialization.MessagePack.dll",
-      "sha256": "c62445b5e0ce11c4c7d410ef202f8f0690a5d7aaf9ab12b18eb4a3bfebf709ae",
-      "bytes": 290304
+      "sha256": "c23da077695cd12b9628a84ea7b6f5afc9bab2e3922f91e1fab03ce062f34906",
+      "bytes": 291328
     },
     {
       "path": "managed/GamePlatform.Serialization.MessagePack.dll.meta",
@@ -2273,12 +2273,12 @@
     },
     {
       "path": "managed/GamePlatform.Serialization.MessagePack.pdb",
-      "sha256": "36167fbbfc1c324e1a3964e2de945afaf8dd58db4534a4e1f6486abff041c528",
-      "bytes": 40900
+      "sha256": "848b7d5c344ef41f5589e0744161403bc14f3b21a14420be8bf006e081e6f5c9",
+      "bytes": 41160
     },
     {
       "path": "managed/GamePlatform.Storage.Abstractions.dll",
-      "sha256": "bb0b45ec5416d9d7f66c195de72758a8ea9a453087184b90dd40b054e534b80d",
+      "sha256": "fb776a9baca0eab305c5cc1d4d73e5ad89080c76d4035340b4df30e4923f2192",
       "bytes": 32256
     },
     {
@@ -2288,13 +2288,13 @@
     },
     {
       "path": "managed/GamePlatform.Storage.Abstractions.pdb",
-      "sha256": "9b1ace4ba04897361ee4bb52d6ab1f1ab5914aff46d76a1a119e431fb9e81342",
-      "bytes": 18284
+      "sha256": "def51fd7741d839bb8ab5ef6c16f174b2b0387b738ac47a38dfaaa8aabf7aee0",
+      "bytes": 18460
     },
     {
       "path": "managed/GamePlatform.Storage.Sqlite.dll",
-      "sha256": "6d191204be9ab49e9deab6f3ddff4209324f5a83465468bc6252223e76dcdb7e",
-      "bytes": 249856
+      "sha256": "f67548b314b949eef0b79b55449ad52a1702a28e6c6a5a7642274a0f05d80d9e",
+      "bytes": 251392
     },
     {
       "path": "managed/GamePlatform.Storage.Sqlite.dll.meta",
@@ -2303,13 +2303,13 @@
     },
     {
       "path": "managed/GamePlatform.Storage.Sqlite.pdb",
-      "sha256": "2780dc2b54b2f2b50a032074bc352ba19ea9a182a8555c529d3a297301143b89",
-      "bytes": 57460
+      "sha256": "383716a7d89c1a8026f63a59d592b55ae914393a2ec80f6af045cc4f1bf51fe3",
+      "bytes": 58040
     },
     {
       "path": "managed/GamePlatform.Sync.dll",
-      "sha256": "e93c84b4929804b172aa5650d8b0225d34f4ed4644f3ed766dd545250697e5b3",
-      "bytes": 37888
+      "sha256": "9a92e0d3ddc01bb5ee249f0df40a3e02eee83f0675a82318d9971555a2861e8f",
+      "bytes": 46080
     },
     {
       "path": "managed/GamePlatform.Sync.dll.meta",
@@ -2318,12 +2318,12 @@
     },
     {
       "path": "managed/GamePlatform.Sync.pdb",
-      "sha256": "2af8168761b7011ef7c70405b9b2945d2d5b88c048676a9a13d20fbb8e5199ad",
-      "bytes": 14836
+      "sha256": "2168b262bad603358e5c4418ae6e9d90379a80be4a473260c94f5a121475ad23",
+      "bytes": 17012
     },
     {
       "path": "managed/GamePlatform.Transport.Abstractions.dll",
-      "sha256": "f0d2be47e88e447d8438aefbf2af80d84dcad08fbd3f9ba7c460134486fdac45",
+      "sha256": "96161420ad31ee5dfccc18931df5ae1236b803b8bc610d6535b885e0ae235eda",
       "bytes": 8704
     },
     {
@@ -2333,13 +2333,13 @@
     },
     {
       "path": "managed/GamePlatform.Transport.Abstractions.pdb",
-      "sha256": "67be2818533d279d0e4a96fcb6e389fdffaae17223bc483da44cfe2d7ce833d8",
+      "sha256": "1252a93a189dedfd4b4ac0258d4b89cc13fe0062421d2a15103852d4a4d7aee6",
       "bytes": 9284
     },
     {
       "path": "managed/GamePlatform.Transport.Http.dll",
-      "sha256": "8863a71162586bcea6488cba8b6e9b4f739152dd827b471e5333cf551112eb1c",
-      "bytes": 193536
+      "sha256": "d95cdbe86b61b70a64963328bfffb4506d837031778b5cf2c66587d0b7f04969",
+      "bytes": 165376
     },
     {
       "path": "managed/GamePlatform.Transport.Http.dll.meta",
@@ -2348,12 +2348,12 @@
     },
     {
       "path": "managed/GamePlatform.Transport.Http.pdb",
-      "sha256": "dfc00c7f82c22dfd8024feca1c376a77dc41331cbf394217a8963a0832a3bc28",
-      "bytes": 50876
+      "sha256": "fc9272403e63c2f0385466912fbf9259da45c2633760bdfb29825d561549fab6",
+      "bytes": 46376
     },
     {
       "path": "managed/GamePlatform.Wire.Contracts.dll",
-      "sha256": "cdca7a6af6d565068aa63525ed7bde57d6cc6b266ca07bc23348c5ecc8a9c828",
+      "sha256": "65752bb2f814de3344ad71aa3d92f171bc13bae6d334e85a3c304b414cda20e6",
       "bytes": 90624
     },
     {
@@ -2363,7 +2363,7 @@
     },
     {
       "path": "managed/GamePlatform.Wire.Contracts.pdb",
-      "sha256": "038d6b36b3b8ce8de0490935c0658ef6a0151aeaa0f96fe08118b88e468e31a9",
+      "sha256": "5532bd3ac6e223acbb6fa387d92cdc35239922015d89705940bb70b297c54ba0",
       "bytes": 38960
     },
     {
@@ -2480,11 +2480,6 @@
       "path": "native/Plugins/lib/windows/x86_64/gilzoide-sqlite-net.dll.meta",
       "sha256": "b39d9d871b4bfdc044f3eebbb61ad41d32782cad58af7cd7650a5467caf247ae",
       "bytes": 1958
-    },
-    {
-      "path": "README.md",
-      "sha256": "1096769ec913140d15331611afda0d9c34d82599b213e0b7539485c677a19272",
-      "bytes": 2519
     }
   ]
 }
