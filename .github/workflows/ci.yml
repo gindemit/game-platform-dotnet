@@ -1,10 +1,19 @@
 name: ci
 
+# Runs on demand. Run the same steps locally first; see README.md.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+    inputs:
+      publish:
+        description: 'Publish a new 0.1.0-dev.<run> Git UPM package from main after all checks pass'
+        type: boolean
+        required: false
+        default: false
   pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ inputs.publish && 'publish' || 'check' }}
+  cancel-in-progress: ${{ !inputs.publish }}
 
 permissions:
   contents: read
@@ -12,6 +21,7 @@ permissions:
 jobs:
   validate-build-test-package:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -49,9 +59,11 @@ jobs:
   release-upm:
     needs: validate-build-test-package
     if: >-
-      github.event_name == 'push' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.publish &&
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:

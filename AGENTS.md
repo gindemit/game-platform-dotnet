@@ -28,11 +28,11 @@ separate integration lease. Keep canonical runtime source in src, with generated
 Git UPM delivery and exact source/payload identities. No automatic publishing,
 deployment, production changes or broader product activation.
 
-Any push to `main` without `[skip ci]` runs CI's `release-upm` job, which commits
-the generated package and creates and pushes a `0.1.0-dev.<run>` Git UPM tag. A
-tagged delivery is a separate outcome that needs its own authority, so routine step
-pushes use `[skip ci]`; validate with a manual `workflow_dispatch` run, where
-`release-upm` is skipped. The owner decides any different rule.
+Pushes to `main` do not start CI. Run the checks locally first. To publish, dispatch
+`ci` on `main` with `publish=true`: after all checks pass, `release-upm` commits the
+generated package on a `0.1.0-dev.<run>` tag, which consumers pin by commit. A
+dispatch without `publish` only validates. Publish only when the owner asks for a
+new SDK version. Do not attach self-hosted runners to this public repository.
 
 ## Architecture and correctness
 Keep Unity and game rules/grids/levels/presentation out of the portable SDK. No MrSquare.Logic dependency. Separate domain, wire and SQL row types. Ports belong to consumers; constructor injection and narrow factories, no global resolver/singletons or unapproved DI/reactive framework. Read decisions/dependencies/architecture/contracts only for changed boundaries. Keep src as the single runtime source; Git UPM is delivery, not a Unity-only fork.
