@@ -1,5 +1,13 @@
 # SDK current status
 
+## Published package 0.1.0-dev.196, 2026-12-24
+
+[CI run 51579923805](https://github.com/gindemit/game-platform-dotnet/actions/runs/51579923805)
+passed and published Git UPM `21ae29dc5abef8c41a32386a744ad3f80a02ef7b`, built from source
+`f37b1267ead6a5cc5fe0ed9f11ac2b2986bc5364`. Local tests on that source: 1,491 passed,
+0 failed, 9 skipped. Pocket Bloom pins this commit; Unity and device results belong to
+its `Docs/PlatformStatus.md`. Publishing is now an explicit `publish=true` dispatch.
+
 ## Source CI and consumer delivery — 2026-11-12 review
 
 Latest inspected source `32a34d6da1cf6de465dd955ef3e8859cd4efd075` has passing
